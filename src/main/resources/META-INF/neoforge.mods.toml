@@ -6,6 +6,7 @@ license = "All Rights Reserved"
 modId = "${mod_id}"
 version = "${mod_version}"
 displayName = "${mod_name}"
+logoFile = "logo.png"
 description = '''
 One icosahedron binds the blocks around it, the world itself and the items on the ground into a network that moves items, fluids, energy, Mekanism chemicals and Ars Nouveau source without limit.
 '''

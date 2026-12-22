@@ -4,7 +4,7 @@ plugins {
 }
 
 version = mod_version
-group = 'dev.dimlogistics'
+group = 'dev.locallogistics'
 
 base { archivesName = "${mod_id}-${minecraft_version}" }
 
@@ -88,8 +88,8 @@ processResources {
 
 // 遊戲測試只在開發環境使用，不放進發佈的 jar
 jar {
-    exclude 'dev/dimlogistics/gametest/**'
-    exclude 'dev/dimlogistics/smoke/**'
-    exclude 'dev/dimlogistics/challenge/**'
-    exclude 'data/dimensional_logistics/structure/**'
+    exclude 'dev/locallogistics/gametest/**'
+    exclude 'dev/locallogistics/smoke/**'
+    exclude 'dev/locallogistics/challenge/**'
+    exclude 'data/local_logistics/structure/**'
 }

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "local_logistics:block/icosahedron"
+    }
+  }
+}
