@@ -1,0 +1,185 @@
+package dev.dimlogistics.compat;
+
+import dev.dimlogistics.DimensionalLogistics;
+import dev.dimlogistics.client.FaceScreen;
+import dev.dimlogistics.logic.Matcher;
+import java.util.ArrayList;
+import java.util.List;
+import javax.annotation.Nullable;
+import mezz.jei.api.IModPlugin;
+import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
+import mezz.jei.api.gui.handlers.IGuiProperties;
+import mezz.jei.api.ingredients.ITypedIngredient;
+import mezz.jei.api.registration.IGuiHandlerRegistration;
+import mezz.jei.api.runtime.IJeiRuntime;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.fluids.FluidStack;
+
+/** Items, fluids and chemicals dragged from JEI onto the send or receive list of a face. */
+@JeiPlugin
+public class JeiCompat implements IModPlugin {
+    @Override
+    public ResourceLocation getPluginUid() {
+        return DimensionalLogistics.id("jei");
+    }
+
+    /** Set once JEI is up; only the development input test looks at it. */
+    @Nullable
+    public static IJeiRuntime runtime;
+
+    @Override
+    public void onRuntimeAvailable(IJeiRuntime jeiRuntime) {
+        runtime = jeiRuntime;
+    }
+
+    @Override
+    public void registerGuiHandlers(IGuiHandlerRegistration registration) {
+        registration.addGuiScreenHandler(FaceScreen.class, screen -> screen.width <= 0 ? null : new IGuiProperties() {
+            @Override
+            public Class<? extends Screen> screenClass() {
+                return FaceScreen.class;
+            }
+
+            @Override
+            public int guiLeft() {
+                return screen.left();
+            }
+
+            @Override
+            public int guiTop() {
+                return screen.top();
+            }
+
+            @Override
+            public int guiXSize() {
+                return FaceScreen.WIDTH;
+            }
+
+            @Override
+            public int guiYSize() {
+                return FaceScreen.HEIGHT;
+            }
+
+            @Override
+            public int screenWidth() {
+                return screen.width;
+            }
+
+            @Override
+            public int screenHeight() {
+                return screen.height;
+            }
+        });
+        registration.addGuiScreenHandler(dev.dimlogistics.client.EntryScreen.class, screen -> screen.width <= 0 ? null : new IGuiProperties() {
+            @Override
+            public Class<? extends Screen> screenClass() {
+                return dev.dimlogistics.client.EntryScreen.class;
+            }
+
+            @Override
+            public int guiLeft() {
+                return (screen.width - dev.dimlogistics.client.EntryScreen.WIDTH) / 2;
+            }
+
+            @Override
+            public int guiTop() {
+                return (screen.height - dev.dimlogistics.client.EntryScreen.HEIGHT) / 2;
+            }
+
+            @Override
+            public int guiXSize() {
+                return dev.dimlogistics.client.EntryScreen.WIDTH;
+            }
+
+            @Override
+            public int guiYSize() {
+                return dev.dimlogistics.client.EntryScreen.HEIGHT;
+            }
+
+            @Override
+            public int screenWidth() {
+                return screen.width;
+            }
+
+            @Override
+            public int screenHeight() {
+                return screen.height;
+            }
+        });
+        registration.addGhostIngredientHandler(dev.dimlogistics.client.EntryScreen.class, new IGhostIngredientHandler<>() {
+            @Override
+            public <I> List<Target<I>> getTargetsTyped(dev.dimlogistics.client.EntryScreen screen, ITypedIngredient<I> ingredient, boolean doStart) {
+                Rect2i area = screen.examplesArea();
+                Object thing = ingredient.getIngredient();
+                if (area == null || !(thing instanceof ItemStack || thing instanceof FluidStack)) {
+                    return List.of();
+                }
+                return List.of(new Target<>() {
+                    @Override
+                    public Rect2i getArea() {
+                        return area;
+                    }
+
+                    @Override
+                    public void accept(I dropped) {
+                        screen.addExample(dropped);
+                    }
+                });
+            }
+
+            @Override
+            public void onComplete() {
+            }
+        });
+        registration.addGhostIngredientHandler(FaceScreen.class, new IGhostIngredientHandler<>() {
+            @Override
+            public <I> List<Target<I>> getTargetsTyped(FaceScreen screen, ITypedIngredient<I> ingredient, boolean doStart) {
+                Matcher matcher = matcher(ingredient.getIngredient());
+                List<Target<I>> targets = new ArrayList<>();
+                if (matcher == null) {
+                    return targets;
+                }
+                for (boolean send : new boolean[]{true, false}) {
+                    Rect2i area = screen.listArea(send);
+                    targets.add(new Target<>() {
+                        @Override
+                        public Rect2i getArea() {
+                            return area;
+                        }
+
+                        @Override
+                        public void accept(I dropped) {
+                            screen.add(send, matcher);
+                        }
+                    });
+                }
+                return targets;
+            }
+
+            @Override
+            public void onComplete() {
+            }
+        });
+    }
+
+    @Nullable
+    private static Matcher matcher(Object ingredient) {
+        if (ingredient instanceof ItemStack stack && !stack.isEmpty()) {
+            return Matcher.item(stack);
+        }
+        if (ingredient instanceof FluidStack stack && !stack.isEmpty()) {
+            return Matcher.fluid(stack.getFluid());
+        }
+        if (Mods.MEKANISM) {
+            ResourceLocation chemical = ChemicalCompat.idOf(ingredient);
+            if (chemical != null) {
+                return Matcher.chemical(chemical);
+            }
+        }
+        return null;
+    }
+}
