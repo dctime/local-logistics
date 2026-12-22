@@ -67,7 +67,7 @@ public final class Labels {
                     .map(fluid -> fluid.getFluidType().getDescription()).orElse(Component.literal(flow.id()));
             case ENERGY -> Component.translatable("matcher.local_logistics.energy");
             case CHEMICAL -> Mods.MEKANISM && ResourceLocation.tryParse(flow.id()) != null
-                    ? ChemicalCompat.name(ResourceLocation.parse(flow.id())) : Component.literal(flow.id());
+                    ? ChemicalCompat.name(new ResourceLocation(flow.id())) : Component.literal(flow.id());
             case SOURCE -> Component.translatable("matcher.local_logistics.source");
         };
     }
@@ -152,9 +152,9 @@ public final class Labels {
             graphics.renderItem(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BUCKET), x, y);
             return;
         }
-        net.neoforged.neoforge.fluids.FluidStack stack = new net.neoforged.neoforge.fluids.FluidStack(fluid, 1000);
-        net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions type =
-                net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions.of(fluid);
+        net.minecraftforge.fluids.FluidStack stack = new net.minecraftforge.fluids.FluidStack(fluid, 1000);
+        net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions type =
+                net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions.of(fluid);
         net.minecraft.resources.ResourceLocation still = type.getStillTexture(stack);
         if (still == null) {
             graphics.renderItem(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BUCKET), x, y);

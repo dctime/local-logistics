@@ -46,10 +46,10 @@ import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.event.TickEvent;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -146,7 +146,7 @@ public final class InputSmoke {
     }
 
     private static ItemStack held() {
-        return server(s -> s.getPlayerList().getPlayers().getFirst().getMainHandItem().copy());
+        return server(s -> s.getPlayerList().getPlayers().get(0).getMainHandItem().copy());
     }
 
     private static NetworkConfig heldConfig() {
@@ -357,7 +357,7 @@ public final class InputSmoke {
         then(3, () -> aim(center(barrel)));
         then(3, () -> key(GLFW.GLFW_KEY_LEFT_SHIFT, true));
         rightClick();
-        then(0, () -> check(heldConfig().nodes().size() == 1 && heldConfig().nodes().getFirst().selection().contains(barrel),
+        then(0, () -> check(heldConfig().nodes().size() == 1 && heldConfig().nodes().get(0).selection().contains(barrel),
                 "shift+right-click binds the barrel (single)"));
         // The wheel goes round all four modes.
         List<SelectMode> seen = new ArrayList<>();
@@ -365,13 +365,13 @@ public final class InputSmoke {
             then(4, () -> wheel(-1));
             then(0, () -> seen.add(heldMode()));
         }
-        then(0, () -> check(seen.size() == 4 && seen.stream().distinct().count() == 4 && seen.getLast() == SelectMode.SINGLE,
+        then(0, () -> check(seen.size() == 4 && seen.stream().distinct().count() == 4 && dev.locallogistics.J17.last(seen) == SelectMode.SINGLE,
                 "shift+scroll goes through all four modes and back: " + seen));
         // Touching stone, one click.
         scrollTo(SelectMode.CONNECTED);
         then(3, () -> aim(center(stone)));
         rightClick();
-        then(0, () -> check(heldConfig().nodes().size() == 2 && heldConfig().nodes().getLast().selection().size() == 3,
+        then(0, () -> check(heldConfig().nodes().size() == 2 && dev.locallogistics.J17.last(heldConfig().nodes()).selection().size() == 3,
                 "connected mode binds the three touching stones in one click"));
         // A place in the air.
         scrollTo(SelectMode.REMOTE);
@@ -379,18 +379,18 @@ public final class InputSmoke {
         rightClick();
         then(0, () -> {
             NetworkConfig config = heldConfig();
-            boolean ok = config.nodes().size() == 3 && config.nodes().getLast().selection().box().minY > base.getY();
-            check(ok, "remote mode binds a place in the air: " + (config.nodes().isEmpty() ? "-" : config.nodes().getLast().selection().box()));
+            boolean ok = config.nodes().size() == 3 && dev.locallogistics.J17.last(config.nodes()).selection().box().minY > base.getY();
+            check(ok, "remote mode binds a place in the air: " + (config.nodes().isEmpty() ? "-" : dev.locallogistics.J17.last(config.nodes()).selection().box()));
         });
         // Two corners make an area.
         scrollTo(SelectMode.AREA);
         then(4, () -> aim(center(base.offset(-3, 4, 4))));
         rightClick();
-        then(0, () -> check(held().has(LocalLogistics.CORNER.get()), "area mode: the first click keeps a corner"));
+        then(0, () -> check(LocalLogistics.CORNER.has(held()), "area mode: the first click keeps a corner"));
         then(4, () -> aim(center(base.offset(-1, 6, 6))));
         rightClick();
-        then(0, () -> check(heldConfig().nodes().size() == 4 && heldConfig().nodes().getLast().selection().size() > 1,
-                "area mode: the second click binds the box between (" + heldConfig().nodes().getLast().selection().size() + " blocks)"));
+        then(0, () -> check(heldConfig().nodes().size() == 4 && dev.locallogistics.J17.last(heldConfig().nodes()).selection().size() > 1,
+                "area mode: the second click binds the box between (" + dev.locallogistics.J17.last(heldConfig().nodes()).selection().size() + " blocks)"));
         then(4, () -> aim(center(barrel).add(0, 0.2, 0)));
         then(2, () -> shoot("input_1_bound.png"));
         // A left-click lets go of the place pointed at.
@@ -543,7 +543,10 @@ public final class InputSmoke {
     }
 
     @SubscribeEvent
-    static void onTick(ClientTickEvent.Post event) {
+    static void onTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         Minecraft minecraft = mc();
         File flag = new File(minecraft.gameDirectory, "smoke.flag");
         if (!flag.exists() || !wanted(flag)) {
@@ -563,8 +566,7 @@ public final class InputSmoke {
                 LevelSettings settings = new LevelSettings(WORLD, GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(),
                         WorldDataConfiguration.DEFAULT);
                 minecraft.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(1, false, false),
-                        access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
-                        new TitleScreen());
+                        access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
                 stage = 1;
             }
             case 1 -> {
@@ -612,7 +614,7 @@ public final class InputSmoke {
 
     private static Void build(MinecraftServer server) {
         ServerLevel level = server.overworld();
-        ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+        ServerPlayer player = server.getPlayerList().getPlayers().get(0);
         base = player.blockPosition();
         barrel = base.offset(0, 0, 4);
         chest = base.offset(-3, 0, 4);

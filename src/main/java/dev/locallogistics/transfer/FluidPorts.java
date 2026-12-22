@@ -3,8 +3,8 @@ package dev.locallogistics.transfer;
 import dev.locallogistics.logic.Entry;
 import dev.locallogistics.logic.Node;
 import java.util.List;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 
 /** Faces of tanks. */
 final class FluidPorts {
@@ -49,7 +49,7 @@ final class FluidPorts {
                     }
                     long amount = Math.min(fluid.getAmount(), budget(entry));
                     if (amount > 0) {
-                        out.add(new Offer(fluid.copyWithAmount(1), amount, tank, handler, entry));
+                        out.add(new Offer(new FluidStack(fluid, 1), amount, tank, handler, entry));
                     }
                 }
             }
@@ -62,7 +62,7 @@ final class FluidPorts {
             if (wanted <= 0) {
                 return 0;
             }
-            FluidStack got = handler.drain(((FluidStack) offer.key()).copyWithAmount(wanted), action(simulate));
+            FluidStack got = handler.drain(new FluidStack((FluidStack) offer.key(), wanted), action(simulate));
             if (!simulate) {
                 spend(offer.entry(), got.getAmount());
             }
@@ -71,7 +71,7 @@ final class FluidPorts {
 
         @Override
         public void giveBack(Offer offer, long amount) {
-            ((IFluidHandler) offer.handle()).fill(((FluidStack) offer.key()).copyWithAmount((int) amount), IFluidHandler.FluidAction.EXECUTE);
+            ((IFluidHandler) offer.handle()).fill(new FluidStack((FluidStack) offer.key(), (int) amount), IFluidHandler.FluidAction.EXECUTE);
         }
 
         @Override
@@ -101,7 +101,7 @@ final class FluidPorts {
                 if (left <= 0) {
                     break;
                 }
-                int filled = handler.fill(((FluidStack) key).copyWithAmount((int) left), action(simulate));
+                int filled = handler.fill(new FluidStack((FluidStack) key, (int) left), action(simulate));
                 done += filled;
                 left -= filled;
             }

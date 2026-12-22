@@ -33,15 +33,15 @@ public final class Selector {
     private Selector() {}
 
     public static SelectMode mode(ItemStack stack) {
-        return stack.getOrDefault(LocalLogistics.SELECT_MODE.get(), SelectMode.SINGLE);
+        return LocalLogistics.SELECT_MODE.getOrDefault(stack, SelectMode.SINGLE);
     }
 
     public static int distance(ItemStack stack) {
-        return stack.getOrDefault(LocalLogistics.SELECT_DISTANCE.get(), DEFAULT_DISTANCE);
+        return LocalLogistics.SELECT_DISTANCE.getOrDefault(stack, DEFAULT_DISTANCE);
     }
 
     public static NetworkConfig config(ItemStack stack) {
-        return stack.getOrDefault(LocalLogistics.NETWORK.get(), NetworkConfig.EMPTY);
+        return LocalLogistics.NETWORK.getOrDefault(stack, NetworkConfig.EMPTY);
     }
 
     /** The block a remote pick points at: so far in front of the eyes, whatever is there. */
@@ -78,14 +78,14 @@ public final class Selector {
             case REMOTE -> add(player, stack, Selection.remote(remotePoint(player, distance(stack))));
             case AREA -> {
                 BlockPos target = clicked != null ? clicked : remotePoint(player, distance(stack));
-                BlockPos corner = stack.get(LocalLogistics.CORNER.get());
+                BlockPos corner = LocalLogistics.CORNER.get(stack);
                 if (corner == null) {
-                    stack.set(LocalLogistics.CORNER.get(), target);
+                    LocalLogistics.CORNER.set(stack, target);
                     tell(player, Component.translatable("message.local_logistics.corner", target.getX(), target.getY(), target.getZ()));
                     player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, 1.6F);
                     return;
                 }
-                stack.remove(LocalLogistics.CORNER.get());
+                LocalLogistics.CORNER.remove(stack);
                 int span = Config.range() * 2 + 1;
                 Selection area = Selection.area(corner, target);
                 if (area.box().getXsize() > span || area.box().getYsize() > span || area.box().getZsize() > span) {
@@ -108,7 +108,7 @@ public final class Selector {
             tell(player, Component.translatable("message.local_logistics.full", NetworkConfig.MAX_NODES));
             return;
         }
-        stack.set(LocalLogistics.NETWORK.get(), added);
+        LocalLogistics.NETWORK.set(stack, added);
         tell(player, Component.translatable("message.local_logistics.bound." + selection.kind().getSerializedName(),
                 selection.size(), added.nodes().size()));
         player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.7F, 1.4F);
@@ -121,14 +121,14 @@ public final class Selector {
             return;
         }
         if (id < 0) {
-            if (stack.remove(LocalLogistics.CORNER.get()) != null) {
+            if (LocalLogistics.CORNER.remove(stack)) {
                 tell(player, Component.translatable("message.local_logistics.corner_cleared"));
             }
             return;
         }
         NetworkConfig config = config(stack);
         if (config.node(id) != null) {
-            stack.set(LocalLogistics.NETWORK.get(), config.remove(id));
+            LocalLogistics.NETWORK.set(stack, config.remove(id));
             tell(player, Component.translatable("message.local_logistics.unbound", config.nodes().size() - 1));
             player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 0.7F, 0.8F);
         }
@@ -149,7 +149,7 @@ public final class Selector {
         if (clean.length() > dev.locallogistics.logic.Node.MAX_NAME) {
             clean = clean.substring(0, dev.locallogistics.logic.Node.MAX_NAME);
         }
-        stack.set(LocalLogistics.NETWORK.get(), config.edit(node.withName(clean)));
+        LocalLogistics.NETWORK.set(stack, config.edit(node.withName(clean)));
         tell(player, clean.isEmpty() ? Component.translatable("message.local_logistics.name_cleared")
                 : Component.translatable("message.local_logistics.renamed", clean));
         player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7F, 1.1F);
@@ -158,10 +158,10 @@ public final class Selector {
     public static void setMode(ServerPlayer player, SelectMode mode, int distance) {
         ItemStack stack = held(player);
         if (!stack.isEmpty()) {
-            stack.set(LocalLogistics.SELECT_MODE.get(), mode);
-            stack.set(LocalLogistics.SELECT_DISTANCE.get(), Math.clamp(distance, MIN_DISTANCE, MAX_DISTANCE));
+            LocalLogistics.SELECT_MODE.set(stack, mode);
+            LocalLogistics.SELECT_DISTANCE.set(stack, dev.locallogistics.J17.clamp(distance, MIN_DISTANCE, MAX_DISTANCE));
             if (mode != SelectMode.AREA) {
-                stack.remove(LocalLogistics.CORNER.get());
+                LocalLogistics.CORNER.remove(stack);
             }
         }
     }

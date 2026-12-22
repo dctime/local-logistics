@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidStack;
 
 /** Adds up what moves, and once a second turns the last minute of it into an average per second. */
 public final class FlowStats {

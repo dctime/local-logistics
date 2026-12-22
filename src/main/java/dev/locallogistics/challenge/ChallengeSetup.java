@@ -17,10 +17,10 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.event.TickEvent;
 
 /** Development only: with "challenges" in smoke.flag, makes the challenge world, photographs it and quits. */
 @EventBusSubscriber(modid = LocalLogistics.MOD_ID, value = Dist.CLIENT)
@@ -39,7 +39,10 @@ public final class ChallengeSetup {
     }
 
     @SubscribeEvent
-    static void onTick(ClientTickEvent.Post event) {
+    static void onTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         Minecraft minecraft = Minecraft.getInstance();
         File flag = new File(minecraft.gameDirectory, "smoke.flag");
         if (!flag.exists() || !wanted(flag)) {
@@ -59,8 +62,7 @@ public final class ChallengeSetup {
                 LevelSettings settings = new LevelSettings("維度物流 挑戰關卡", GameType.CREATIVE, false, Difficulty.PEACEFUL, true,
                         new GameRules(), WorldDataConfiguration.DEFAULT);
                 minecraft.createWorldOpenFlows().createFreshLevel(Challenges.FOLDER, settings, new WorldOptions(7, false, false),
-                        access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
-                        new TitleScreen());
+                        access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
                 stage = 1;
             }
             case 1 -> {
@@ -73,7 +75,7 @@ public final class ChallengeSetup {
             case 2 -> {
                 MinecraftServer server = minecraft.getSingleplayerServer();
                 server.submit(() -> {
-                    ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+                    ServerPlayer player = server.getPlayerList().getPlayers().get(0);
                     Challenges.generate(server, player);
                     player.teleportTo(server.overworld(), -90, Challenges.Y + 30, -22, 0, 45);
                 }).join();
@@ -83,7 +85,7 @@ public final class ChallengeSetup {
             case 3 -> {
                 Screenshot.grab(minecraft.gameDirectory, "challenges_overview.png", minecraft.getMainRenderTarget(), message -> {});
                 MinecraftServer server = minecraft.getSingleplayerServer();
-                server.submit(() -> server.getPlayerList().getPlayers().getFirst().teleportTo(server.overworld(), 0.5, Challenges.Y, -5.5, 0, 10)).join();
+                server.submit(() -> server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), 0.5, Challenges.Y, -5.5, 0, 10)).join();
                 wait = 80;
                 stage = 4;
             }

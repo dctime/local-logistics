@@ -17,7 +17,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidStack;
 
 /** Items, fluids and chemicals dragged from JEI onto the send or receive list of a face. */
 @JeiPlugin
@@ -40,73 +40,73 @@ public class JeiCompat implements IModPlugin {
     public void registerGuiHandlers(IGuiHandlerRegistration registration) {
         registration.addGuiScreenHandler(FaceScreen.class, screen -> screen.width <= 0 ? null : new IGuiProperties() {
             @Override
-            public Class<? extends Screen> screenClass() {
+            public Class<? extends Screen> getScreenClass() {
                 return FaceScreen.class;
             }
 
             @Override
-            public int guiLeft() {
+            public int getGuiLeft() {
                 return screen.left();
             }
 
             @Override
-            public int guiTop() {
+            public int getGuiTop() {
                 return screen.top();
             }
 
             @Override
-            public int guiXSize() {
+            public int getGuiXSize() {
                 return FaceScreen.WIDTH;
             }
 
             @Override
-            public int guiYSize() {
+            public int getGuiYSize() {
                 return FaceScreen.HEIGHT;
             }
 
             @Override
-            public int screenWidth() {
+            public int getScreenWidth() {
                 return screen.width;
             }
 
             @Override
-            public int screenHeight() {
+            public int getScreenHeight() {
                 return screen.height;
             }
         });
         registration.addGuiScreenHandler(dev.locallogistics.client.EntryScreen.class, screen -> screen.width <= 0 ? null : new IGuiProperties() {
             @Override
-            public Class<? extends Screen> screenClass() {
+            public Class<? extends Screen> getScreenClass() {
                 return dev.locallogistics.client.EntryScreen.class;
             }
 
             @Override
-            public int guiLeft() {
+            public int getGuiLeft() {
                 return (screen.width - dev.locallogistics.client.EntryScreen.WIDTH) / 2;
             }
 
             @Override
-            public int guiTop() {
+            public int getGuiTop() {
                 return (screen.height - dev.locallogistics.client.EntryScreen.HEIGHT) / 2;
             }
 
             @Override
-            public int guiXSize() {
+            public int getGuiXSize() {
                 return dev.locallogistics.client.EntryScreen.WIDTH;
             }
 
             @Override
-            public int guiYSize() {
+            public int getGuiYSize() {
                 return dev.locallogistics.client.EntryScreen.HEIGHT;
             }
 
             @Override
-            public int screenWidth() {
+            public int getScreenWidth() {
                 return screen.width;
             }
 
             @Override
-            public int screenHeight() {
+            public int getScreenHeight() {
                 return screen.height;
             }
         });

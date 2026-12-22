@@ -24,7 +24,7 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.minecraftforge.client.model.data.ModelData;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
@@ -194,7 +194,7 @@ public final class WorldView {
             double dx = end.x - hub.x;
             double dy = end.y - hub.y;
             double length = dx * dx + dy * dy;
-            double t = length < 1e-6 ? 0 : Math.clamp(((mouseX - hub.x) * dx + (mouseY - hub.y) * dy) / length, 0, 1);
+            double t = length < 1e-6 ? 0 : dev.locallogistics.J17.clamp(((mouseX - hub.x) * dx + (mouseY - hub.y) * dy) / length, 0, 1);
             double distance = Math.hypot(mouseX - (hub.x + t * dx), mouseY - (hub.y + t * dy));
             if (distance < bestDistance) {
                 bestDistance = distance;
@@ -275,7 +275,7 @@ public final class WorldView {
     public void drag(int button, double dx, double dy) {
         if (button == 0) {
             yaw += (float) dx * 0.8F;
-            pitch = Math.clamp(pitch + (float) dy * 0.8F, -89, 89);
+            pitch = dev.locallogistics.J17.clamp(pitch + (float) dy * 0.8F, -89, 89);
         } else {
             panX += dx;
             panY += dy;
@@ -283,6 +283,6 @@ public final class WorldView {
     }
 
     public void scroll(double amount) {
-        zoom = Math.clamp(zoom * (float) Math.pow(1.15, amount), 0.3F, 8);
+        zoom = dev.locallogistics.J17.clamp(zoom * (float) Math.pow(1.15, amount), 0.3F, 8);
     }
 }

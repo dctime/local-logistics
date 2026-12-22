@@ -10,10 +10,14 @@
           "name": "local_logistics:icosahedron",
           "functions": [
             {
-              "function": "minecraft:copy_components",
+              "function": "minecraft:copy_nbt",
               "source": "block_entity",
-              "include": [
-                "local_logistics:network"
+              "ops": [
+                {
+                  "source": "network",
+                  "target": "network",
+                  "op": "replace"
+                }
               ]
             }
           ]

@@ -4,7 +4,7 @@ import dev.locallogistics.logic.Entry;
 import dev.locallogistics.logic.Keys;
 import dev.locallogistics.logic.Node;
 import java.util.List;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.minecraftforge.energy.IEnergyStorage;
 
 /** Faces of blocks that store Forge energy, which Mekanism machines offer as well. */
 final class EnergyPorts {

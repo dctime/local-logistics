@@ -4,9 +4,9 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import javax.annotation.Nullable;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.locallogistics.port.ByteBufCodecs;
+import dev.locallogistics.port.StreamCodec;
 
 /** What may leave through a face and what is brought to it. */
 public record FaceRules(List<Entry> send, List<Entry> receive) {
@@ -18,7 +18,7 @@ public record FaceRules(List<Entry> send, List<Entry> receive) {
             Entry.CODEC.listOf().optionalFieldOf("receive", List.of()).forGetter(FaceRules::receive)
     ).apply(i, FaceRules::new));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, FaceRules> STREAM_CODEC = StreamCodec.composite(
+    public static final StreamCodec<FriendlyByteBuf, FaceRules> STREAM_CODEC = StreamCodec.composite(
             Entry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENTRIES)), FaceRules::send,
             Entry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENTRIES)), FaceRules::receive,
             FaceRules::new);

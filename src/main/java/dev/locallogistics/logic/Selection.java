@@ -9,8 +9,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import dev.locallogistics.port.ByteBufCodecs;
+import dev.locallogistics.port.StreamCodec;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -49,9 +49,9 @@ public final class Selection {
 
     public static final StreamCodec<ByteBuf, Selection> STREAM_CODEC = StreamCodec.composite(
             Kind.STREAM_CODEC, Selection::kind,
-            BlockPos.STREAM_CODEC, Selection::a,
-            BlockPos.STREAM_CODEC, Selection::b,
-            BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_CONNECTED)), Selection::blocks,
+            dev.locallogistics.port.Codecs.BLOCK_POS, Selection::a,
+            dev.locallogistics.port.Codecs.BLOCK_POS, Selection::b,
+            dev.locallogistics.port.Codecs.BLOCK_POS.apply(ByteBufCodecs.list(MAX_CONNECTED)), Selection::blocks,
             Selection::new);
 
     private final Kind kind;
@@ -79,7 +79,7 @@ public final class Selection {
             }
             box = new AABB(minX, minY, minZ, maxX + 1, maxY + 1, maxZ + 1);
         } else {
-            box = AABB.encapsulatingFullBlocks(this.a, this.b);
+            box = dev.locallogistics.J17.encapsulating(this.a, this.b);
         }
     }
 
@@ -96,12 +96,12 @@ public final class Selection {
     }
 
     public static Selection area(BlockPos from, BlockPos to) {
-        return new Selection(Kind.AREA, BlockPos.min(from, to), BlockPos.max(from, to), List.of());
+        return new Selection(Kind.AREA, dev.locallogistics.J17.min(from, to), dev.locallogistics.J17.max(from, to), List.of());
     }
 
     public static Selection connected(List<BlockPos> blocks) {
         List<BlockPos> sorted = blocks.stream().map(BlockPos::immutable).sorted(Comparator.comparingLong(BlockPos::asLong)).toList();
-        return new Selection(Kind.CONNECTED, blocks.getFirst(), blocks.getFirst(), sorted);
+        return new Selection(Kind.CONNECTED, blocks.get(0), blocks.get(0), sorted);
     }
 
     public Kind kind() {

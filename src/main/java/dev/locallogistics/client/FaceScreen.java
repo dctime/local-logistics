@@ -166,9 +166,6 @@ public class FaceScreen extends Screen {
         }
     }
 
-    /** Drawn by render itself, before everything else; Screen.render would otherwise draw it over the page. */
-    @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {}
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
@@ -235,7 +232,7 @@ public class FaceScreen extends Screen {
 
         graphics.drawString(font, Component.translatable("screen.local_logistics.add_to",
                 Component.translatable(addToSend ? "screen.local_logistics.send" : "screen.local_logistics.receive")
-                        .withColor(addToSend ? Ui.SEND : Ui.RECEIVE)), left + 94, top + 160, Ui.MUTED, false);
+                        .withStyle(style -> style.withColor(addToSend ? Ui.SEND : Ui.RECEIVE))), left + 94, top + 160, Ui.MUTED, false);
         ItemStack hoveredStack = inventory == null ? ItemStack.EMPTY : drawPreviewList(graphics, mouseX, mouseY);
 
         if (hovered != null) {
@@ -408,17 +405,17 @@ public class FaceScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         Node node = node();
         for (int list = 0; list < 2 && node != null; list++) {
             Rect2i area = listArea(list == 0);
             if (area.contains((int) mouseX, (int) mouseY)) {
                 int rows = (node.rules(face).list(list == 0).size() + COLUMNS - 1) / COLUMNS;
-                scroll[list] = Math.clamp(scroll[list] - (int) Math.signum(scrollY), 0, Math.max(0, rows - ROWS));
+                scroll[list] = dev.locallogistics.J17.clamp(scroll[list] - (int) Math.signum(scrollY), 0, Math.max(0, rows - ROWS));
                 return true;
             }
         }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return super.mouseScrolled(mouseX, mouseY, scrollY);
     }
 
     @Override

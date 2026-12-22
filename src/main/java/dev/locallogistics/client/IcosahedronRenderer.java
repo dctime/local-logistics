@@ -72,11 +72,6 @@ public class IcosahedronRenderer implements BlockEntityRenderer<IcosahedronBlock
     }
 
     @Override
-    public AABB getRenderBoundingBox(IcosahedronBlockEntity hub) {
-        return AABB.INFINITE;
-    }
-
-    @Override
     public boolean shouldRenderOffScreen(IcosahedronBlockEntity hub) {
         return true;
     }

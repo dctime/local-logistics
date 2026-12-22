@@ -40,7 +40,7 @@ public final class Draw {
 
     /** All triangles between corners that are as close together as corners of the solid get. */
     private static List<Vec3[]> solid(List<Vec3> corners) {
-        double edge = corners.stream().skip(1).mapToDouble(corners.getFirst()::distanceTo).min().orElseThrow() + 1.0E-3;
+        double edge = corners.stream().skip(1).mapToDouble(corners.get(0)::distanceTo).min().orElseThrow() + 1.0E-3;
         List<Vec3[]> faces = new ArrayList<>();
         for (int i = 0; i < corners.size(); i++) {
             for (int j = i + 1; j < corners.size(); j++) {
@@ -171,8 +171,10 @@ public final class Draw {
     }
 
     public static void vertex(VertexConsumer out, Matrix4f matrix, Vec3 pos, int color, float alpha) {
-        out.addVertex(matrix, (float) pos.x, (float) pos.y, (float) pos.z)
-                .setColor(FastColor.ARGB32.color(Math.clamp((int) (alpha * 255), 0, 255), color));
+        int a = dev.locallogistics.J17.clamp((int) (alpha * 255), 0, 255);
+        out.vertex(matrix, (float) pos.x, (float) pos.y, (float) pos.z)
+                .color((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF, a)
+                .endVertex();
     }
 
     /** How wide a line is for how much flows through it, in blocks. */

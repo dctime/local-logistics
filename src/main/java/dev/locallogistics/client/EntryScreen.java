@@ -22,7 +22,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidStack;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -180,7 +180,7 @@ public class EntryScreen extends Screen {
             case ITEM_NBT -> matcher.type() == Matcher.Type.ITEM_NBT ? matcher : Matcher.nbt(baseItem);
             case ITEM_TAG, FLUID_TAG -> {
                 if (selectedTag == null && !tags.isEmpty()) {
-                    selectedTag = tags.getFirst();
+                    selectedTag = tags.get(0);
                 }
                 yield tagMatcher(matcher);
             }
@@ -233,23 +233,26 @@ public class EntryScreen extends Screen {
             // Kept, so that a tag chosen before still shows even when the example is not in it here.
             tags.add(0, selectedTag);
         } else if (selectedTag != null && !tags.contains(selectedTag)) {
-            selectedTag = tags.isEmpty() ? null : tags.getFirst();
+            selectedTag = tags.isEmpty() ? null : tags.get(0);
         }
-        tagScroll = Math.clamp(tagScroll, 0, Math.max(0, tags.size() - TAG_ROWS));
+        tagScroll = dev.locallogistics.J17.clamp(tagScroll, 0, Math.max(0, tags.size() - TAG_ROWS));
     }
 
     /** Dropped in from JEI or taken from the hand: one more thing the tag must hold. */
     public void addExample(Object thing) {
-        Object example = switch (thing) {
-            case ItemStack stack when !stack.isEmpty() -> stack.copyWithCount(1);
-            case FluidStack stack when !stack.isEmpty() -> stack.getFluid();
-            case Fluid fluid when fluid != Fluids.EMPTY -> fluid;
-            default -> null;
-        };
-        if (example == null || examples.size() >= MAX_EXAMPLES || examples.stream().anyMatch(e -> same(e, example))) {
+        Object example = null;
+        if (thing instanceof ItemStack stack && !stack.isEmpty()) {
+            example = stack.copyWithCount(1);
+        } else if (thing instanceof FluidStack stack && !stack.isEmpty()) {
+            example = stack.getFluid();
+        } else if (thing instanceof Fluid fluid && fluid != Fluids.EMPTY) {
+            example = fluid;
+        }
+        Object added = example;
+        if (added == null || examples.size() >= MAX_EXAMPLES || examples.stream().anyMatch(e -> same(e, added))) {
             return;
         }
-        examples.add(example);
+        examples.add(added);
         computeTags();
         if (isTag()) {
             matcher = tagMatcher(matcher);
@@ -283,10 +286,6 @@ public class EntryScreen extends Screen {
     private Rect2i tagArea() {
         return new Rect2i(left + 8, top + SECTION + 20, WIDTH - 16, TAG_ROWS * 11);
     }
-
-    /** Drawn by render itself, before everything else; Screen.render would otherwise draw it over the page. */
-    @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {}
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
@@ -411,12 +410,12 @@ public class EntryScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         if (isTag() && tagArea().contains((int) mouseX, (int) mouseY)) {
-            tagScroll = Math.clamp(tagScroll - (int) Math.signum(scrollY), 0, Math.max(0, tags.size() - TAG_ROWS));
+            tagScroll = dev.locallogistics.J17.clamp(tagScroll - (int) Math.signum(scrollY), 0, Math.max(0, tags.size() - TAG_ROWS));
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return super.mouseScrolled(mouseX, mouseY, scrollY);
     }
 
     private Entry result() {

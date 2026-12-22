@@ -36,10 +36,10 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.event.TickEvent;
 
 /** Development only, never in the jar: with "world" in smoke.flag, builds a small network in a new flat world and photographs it. */
 @EventBusSubscriber(modid = LocalLogistics.MOD_ID, value = Dist.CLIENT)
@@ -65,7 +65,10 @@ public final class WorldSmoke {
     }
 
     @SubscribeEvent
-    static void onTick(ClientTickEvent.Post event) {
+    static void onTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         Minecraft minecraft = Minecraft.getInstance();
         File flag = new File(minecraft.gameDirectory, "smoke.flag");
         if (!flag.exists() || !wanted(flag)) {
@@ -84,8 +87,7 @@ public final class WorldSmoke {
                 LevelSettings settings = new LevelSettings(WORLD, GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(),
                         WorldDataConfiguration.DEFAULT);
                 minecraft.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(1, false, false),
-                        access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
-                        new TitleScreen());
+                        access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
                 step = 1;
             }
             case 1 -> {
@@ -150,7 +152,7 @@ public final class WorldSmoke {
 
     private static void build(MinecraftServer server) {
         ServerLevel level = server.overworld();
-        ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+        ServerPlayer player = server.getPlayerList().getPlayers().get(0);
         BlockPos base = player.blockPosition();
         BlockPos a = base.offset(2, 0, 4);
         BlockPos b = base.offset(6, 0, 4);
@@ -180,7 +182,7 @@ public final class WorldSmoke {
         entity.setConfig(config);
         // Something to hold, so that the frames and the line above the hotbar show.
         ItemStack held = new ItemStack(LocalLogistics.ICOSAHEDRON_ITEM.get());
-        held.set(LocalLogistics.NETWORK.get(), config);
+        LocalLogistics.NETWORK.set(held, config);
         player.setItemInHand(InteractionHand.MAIN_HAND, held);
         player.teleportTo(level, base.getX() + 4.5, base.getY() + 1, base.getZ() - 1.5, 0, 28);
     }

@@ -10,10 +10,8 @@ import dev.locallogistics.network.ModNetwork;
 import com.mojang.serialization.Codec;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -22,68 +20,52 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import dev.locallogistics.port.ItemData;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 
 @Mod(LocalLogistics.MOD_ID)
 public class LocalLogistics {
     public static final String MOD_ID = "local_logistics";
 
-    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MOD_ID);
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
-    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MOD_ID);
+    private static final DeferredRegister<net.minecraft.world.level.block.Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, MOD_ID);
+    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MOD_ID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, MOD_ID);
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
-    private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MOD_ID);
 
-    public static final DeferredBlock<IcosahedronBlock> ICOSAHEDRON = BLOCKS.registerBlock("icosahedron", IcosahedronBlock::new,
+    public static final RegistryObject<IcosahedronBlock> ICOSAHEDRON = BLOCKS.register("icosahedron", () -> new IcosahedronBlock(
             BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_PURPLE)
                     .strength(0.3F)
                     .sound(SoundType.AMETHYST)
                     .lightLevel(state -> 7)
                     .noCollission()
-                    .noOcclusion());
+                    .noOcclusion()));
 
-    public static final DeferredItem<IcosahedronItem> ICOSAHEDRON_ITEM = ITEMS.registerItem("icosahedron",
-            props -> new IcosahedronItem(ICOSAHEDRON.get(), props), new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+    public static final RegistryObject<IcosahedronItem> ICOSAHEDRON_ITEM = ITEMS.register("icosahedron",
+            () -> new IcosahedronItem(ICOSAHEDRON.get(), new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
 
-    public static final DeferredItem<TomeItem> TOME = ITEMS.registerItem("logistics_tome", TomeItem::new,
-            new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+    public static final RegistryObject<TomeItem> TOME = ITEMS.register("logistics_tome",
+            () -> new TomeItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
     @SuppressWarnings("DataFlowIssue")
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<IcosahedronBlockEntity>> ICOSAHEDRON_ENTITY =
+    public static final RegistryObject<BlockEntityType<IcosahedronBlockEntity>> ICOSAHEDRON_ENTITY =
             BLOCK_ENTITIES.register("icosahedron", () -> BlockEntityType.Builder.of(IcosahedronBlockEntity::new, ICOSAHEDRON.get()).build(null));
 
     /** What an icosahedron is bound to and how it shares, on the item and when it is picked up again. */
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<NetworkConfig>> NETWORK =
-            COMPONENTS.registerComponentType("network", builder -> builder
-                    .persistent(NetworkConfig.CODEC)
-                    .networkSynchronized(NetworkConfig.STREAM_CODEC)
-                    .cacheEncoding());
-
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<SelectMode>> SELECT_MODE =
-            COMPONENTS.registerComponentType("select_mode", builder -> builder
-                    .persistent(SelectMode.CODEC)
-                    .networkSynchronized(SelectMode.STREAM_CODEC));
-
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SELECT_DISTANCE =
-            COMPONENTS.registerComponentType("select_distance", builder -> builder
-                    .persistent(Codec.intRange(1, 64))
-                    .networkSynchronized(ByteBufCodecs.VAR_INT));
-
+    public static final ItemData<NetworkConfig> NETWORK = new ItemData<>("network", NetworkConfig.CODEC);
+    public static final ItemData<SelectMode> SELECT_MODE = new ItemData<>("select_mode", SelectMode.CODEC);
+    public static final ItemData<Integer> SELECT_DISTANCE = new ItemData<>("select_distance", Codec.intRange(1, 64));
     /** The first corner of an area that is being picked. */
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<BlockPos>> CORNER =
-            COMPONENTS.registerComponentType("corner", builder -> builder
-                    .persistent(BlockPos.CODEC)
-                    .networkSynchronized(BlockPos.STREAM_CODEC));
+    public static final ItemData<BlockPos> CORNER = new ItemData<>("corner", BlockPos.CODEC);
 
-    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
+    public static final RegistryObject<CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.local_logistics"))
             .icon(() -> ICOSAHEDRON_ITEM.get().getDefaultInstance())
             .displayItems((params, output) -> {
@@ -98,17 +80,17 @@ public class LocalLogistics {
     public static java.util.function.Consumer<String> LOGGER_SMOKE = message -> com.mojang.logging.LogUtils.getLogger().info("[local_logistics] {}", message);
     public static Consumer<BlockPos> openNetwork = pos -> {};
 
-    public LocalLogistics(IEventBus modBus, ModContainer container) {
+    public LocalLogistics() {
+        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         TABS.register(modBus);
-        COMPONENTS.register(modBus);
-        modBus.addListener(ModNetwork::register);
-        container.registerConfig(ModConfig.Type.SERVER, Config.SPEC);
+        ModNetwork.register();
+        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, Config.SPEC);
     }
 
     public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+        return new ResourceLocation(MOD_ID, path);
     }
 }

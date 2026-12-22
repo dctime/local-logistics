@@ -13,7 +13,6 @@ import dev.locallogistics.logic.Sharing;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -26,8 +25,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder(LocalLogistics.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -39,7 +38,7 @@ public class NetworkGameTests {
 
     private static IcosahedronBlockEntity hub(GameTestHelper helper, BlockPos at) {
         helper.setBlock(at, LocalLogistics.ICOSAHEDRON.get());
-        return helper.getBlockEntity(at);
+        return (IcosahedronBlockEntity) helper.getBlockEntity(at);
     }
 
     private static IcosahedronBlockEntity hub(GameTestHelper helper) {
@@ -48,13 +47,13 @@ public class NetworkGameTests {
 
     private static void bind(IcosahedronBlockEntity hub, Selection selection, Face face, List<Entry> send, List<Entry> receive) {
         NetworkConfig config = hub.config().add(selection);
-        Node node = config.nodes().getLast().withRules(face, new FaceRules(send, receive));
+        Node node = dev.locallogistics.J17.last(config.nodes()).withRules(face, new FaceRules(send, receive));
         hub.setConfig(config.edit(node));
     }
 
     private static BlockPos barrel(GameTestHelper helper, BlockPos at, ItemStack... stacks) {
         helper.setBlock(at, Blocks.BARREL);
-        BaseContainerBlockEntity barrel = helper.getBlockEntity(at);
+        BaseContainerBlockEntity barrel = (BaseContainerBlockEntity) helper.getBlockEntity(at);
         for (int i = 0; i < stacks.length; i++) {
             barrel.setItem(i, stacks[i]);
         }
@@ -86,7 +85,7 @@ public class NetworkGameTests {
     }
 
     private static int count(GameTestHelper helper, BlockPos at, net.minecraft.world.item.Item item) {
-        BaseContainerBlockEntity container = helper.getBlockEntity(at);
+        BaseContainerBlockEntity container = (BaseContainerBlockEntity) helper.getBlockEntity(at);
         return container.countItem(item);
     }
 
@@ -160,11 +159,9 @@ public class NetworkGameTests {
         ItemStack worn = new ItemStack(Items.DIAMOND_SWORD);
         worn.setDamageValue(1200);
         ItemStack sharp = worn.copy();
-        sharp.enchant(helper.getLevel().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
-                .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS), 3);
+        sharp.enchant(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS, 3);
         ItemStack dull = worn.copy();
-        dull.enchant(helper.getLevel().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
-                .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS), 1);
+        dull.enchant(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS, 1);
         barrel(helper, A, fresh, worn, sharp, dull);
         barrel(helper, C);
         // Durability left at least 1000, or sharpness at least 3: the fresh sword and the sharp one.
@@ -187,7 +184,7 @@ public class NetworkGameTests {
         barrel(helper, C);
         sender(helper, hub, A, anyItemSend());
         NetworkConfig config = hub.config().add(Selection.single(helper.absolutePos(C)));
-        Node node = config.nodes().getLast();
+        Node node = dev.locallogistics.J17.last(config.nodes());
         for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
             node = node.withRules(Face.of(side), new FaceRules(List.of(), List.of(anyItemReceive().withAmount(20))));
         }
@@ -204,7 +201,7 @@ public class NetworkGameTests {
         barrel(helper, A, new ItemStack(Items.COBBLESTONE, 64));
         barrel(helper, C);
         NetworkConfig config = hub.config().add(Selection.single(helper.absolutePos(A)));
-        Node node = config.nodes().getLast();
+        Node node = dev.locallogistics.J17.last(config.nodes());
         for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
             node = node.withRules(Face.of(side), new FaceRules(List.of(anyItemSend().withAmount(10)), List.of()));
         }
@@ -224,7 +221,7 @@ public class NetworkGameTests {
         sender(helper, hub, A, anyItemSend());
         receiver(helper, hub, C, anyItemReceive().withSlots(List.of(5)));
         helper.runAfterDelay(40, () -> {
-            BaseContainerBlockEntity barrel = helper.getBlockEntity(C);
+            BaseContainerBlockEntity barrel = (BaseContainerBlockEntity) helper.getBlockEntity(C);
             expect(helper, 64, barrel.getItem(5).getCount(), "slot 5");
             expect(helper, 64, barrel.countItem(Items.COBBLESTONE), "only slot 5");
             helper.succeed();
@@ -249,15 +246,15 @@ public class NetworkGameTests {
     public static void exactDataOnly(GameTestHelper helper) {
         IcosahedronBlockEntity hub = hub(helper);
         ItemStack named = new ItemStack(Items.COBBLESTONE, 10);
-        named.set(DataComponents.CUSTOM_NAME, Component.literal("special"));
+        named.setHoverName(Component.literal("special"));
         barrel(helper, A, named.copy(), new ItemStack(Items.COBBLESTONE, 10));
         barrel(helper, C);
         sender(helper, hub, A, send(Matcher.nbt(named)));
         receiver(helper, hub, C, anyItemReceive());
         helper.runAfterDelay(40, () -> {
             expect(helper, 10, count(helper, C, Items.COBBLESTONE), "named moved");
-            BaseContainerBlockEntity barrel = helper.getBlockEntity(C);
-            helper.assertTrue(barrel.getItem(0).has(DataComponents.CUSTOM_NAME), "kept its name");
+            BaseContainerBlockEntity barrel = (BaseContainerBlockEntity) helper.getBlockEntity(C);
+            helper.assertTrue(barrel.getItem(0).hasCustomHoverName(), "kept its name");
             expect(helper, 10, count(helper, A, Items.COBBLESTONE), "plain stayed");
             helper.succeed();
         });
@@ -269,7 +266,7 @@ public class NetworkGameTests {
         barrel(helper, A, new ItemStack(Items.OAK_LOG, 12), new ItemStack(Items.COBBLESTONE, 12), new ItemStack(Items.BIRCH_LOG, 3));
         barrel(helper, C);
         sender(helper, hub, A, anyItemSend());
-        receiver(helper, hub, C, receive(Matcher.itemTag(ResourceLocation.withDefaultNamespace("logs"), new ItemStack(Items.OAK_LOG))));
+        receiver(helper, hub, C, receive(Matcher.itemTag(new ResourceLocation("logs"), new ItemStack(Items.OAK_LOG))));
         helper.runAfterDelay(40, () -> {
             expect(helper, 12, count(helper, C, Items.OAK_LOG), "oak");
             expect(helper, 3, count(helper, C, Items.BIRCH_LOG), "birch");

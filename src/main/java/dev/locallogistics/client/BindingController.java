@@ -11,7 +11,6 @@ import dev.locallogistics.logic.Selection;
 import dev.locallogistics.network.ModNetwork;
 import java.util.Optional;
 import javax.annotation.Nullable;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -27,11 +26,11 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 
 /**
@@ -58,14 +57,14 @@ public final class BindingController {
             return;
         }
         ItemStack stack = mainHand(player);
-        int step = (int) Math.signum(event.getScrollDeltaY());
+        int step = (int) Math.signum(event.getScrollDelta());
         if (stack.isEmpty() || step == 0) {
             return;
         }
         SelectMode mode = Selector.mode(stack);
         int distance = Selector.distance(stack);
         if (Screen.hasAltDown()) {
-            distance = Math.clamp(distance + step, Selector.MIN_DISTANCE, Selector.MAX_DISTANCE);
+            distance = dev.locallogistics.J17.clamp(distance + step, Selector.MIN_DISTANCE, Selector.MAX_DISTANCE);
             player.displayClientMessage(Component.translatable("message.local_logistics.distance", distance), true);
         } else if (player.isShiftKeyDown()) {
             mode = mode.cycle(-step);
@@ -74,8 +73,8 @@ public final class BindingController {
             return;
         }
         // Shown at once; the server sets the same on its copy of the item.
-        stack.set(LocalLogistics.SELECT_MODE.get(), mode);
-        stack.set(LocalLogistics.SELECT_DISTANCE.get(), distance);
+        LocalLogistics.SELECT_MODE.set(stack, mode);
+        LocalLogistics.SELECT_DISTANCE.set(stack, distance);
         ModNetwork.send(new ModNetwork.SelectModePayload(mode, distance));
         event.setCanceled(true);
     }
@@ -110,7 +109,7 @@ public final class BindingController {
         Node node = pointed(player, Selector.config(stack));
         if (node != null) {
             ModNetwork.send(new ModNetwork.UnbindPayload(node.id()));
-        } else if (stack.has(LocalLogistics.CORNER.get())) {
+        } else if (LocalLogistics.CORNER.has(stack)) {
             ModNetwork.send(new ModNetwork.UnbindPayload(-1));
         }
     }
@@ -156,7 +155,8 @@ public final class BindingController {
         pose.pushPose();
         pose.translate(at.x, at.y, at.z);
         pose.mulPose(minecraft.gameRenderer.getMainCamera().rotation());
-        pose.scale(0.025F, -0.025F, 0.025F);
+        // Mirrored as name tags are on 1.20.1, whose camera turns the other way round.
+        pose.scale(-0.025F, -0.025F, 0.025F);
         // Faint through walls, full where it can be seen, as name tags are.
         font.drawInBatch(text, -font.width(text) / 2F, 0, (color & 0xFFFFFF) | 0x50000000, false, pose.last().pose(), buffers,
                 Font.DisplayMode.SEE_THROUGH, 0x60000000, 0xF000F0);
@@ -234,7 +234,7 @@ public final class BindingController {
         if (!player.isShiftKeyDown() && stack == player.getMainHandItem()) {
             BlockPos at = placeAt(minecraft, player, stack);
             if (at != null) {
-                double time = (minecraft.level.getGameTime() % 240000 + event.getPartialTick().getGameTimeDeltaPartialTick(false)) / 20.0;
+                double time = (minecraft.level.getGameTime() % 240000 + event.getPartialTick()) / 20.0;
                 Vec3 center = Vec3.atCenterOf(at);
                 Draw.icosahedron(out, matrix, center, 0.27, time * 0.5, 0.45F);
                 Draw.box(out, matrix, view, new AABB(at).inflate(0.01), 0.02, FlowLines.SKY, 0.5F);
@@ -247,7 +247,7 @@ public final class BindingController {
         SelectMode mode = Selector.mode(stack);
         if (mode == SelectMode.REMOTE || mode == SelectMode.AREA) {
             BlockPos target = target(minecraft, player, stack, mode == SelectMode.REMOTE);
-            BlockPos corner = stack.get(LocalLogistics.CORNER.get());
+            BlockPos corner = LocalLogistics.CORNER.get(stack);
             AABB box = corner != null && mode == SelectMode.AREA ? Selection.area(corner, target).box() : new AABB(target);
             Draw.box(out, matrix, view, box.inflate(0.01), 0.03, 0xFFFFFFFF, 0.85F);
             Draw.fill(out, matrix, box.inflate(0.01), 0xFFFFFFFF, 0.08F);
@@ -267,7 +267,7 @@ public final class BindingController {
     }
 
     /** A line above the hotbar while the icosahedron is held: the mode and how to change it. */
-    public static void drawHud(GuiGraphics graphics, DeltaTracker delta) {
+    public static void drawHud(GuiGraphics graphics, float partialTick) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
         if (player == null || minecraft.screen != null || minecraft.options.hideGui) {

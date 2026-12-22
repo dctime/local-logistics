@@ -64,7 +64,7 @@ public class IcosahedronItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @javax.annotation.Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         NetworkConfig config = Selector.config(stack);
         tooltip.add(Component.translatable("tooltip.local_logistics.mode", Component.translatable(Selector.mode(stack).translationKey()))
                 .withStyle(ChatFormatting.LIGHT_PURPLE));

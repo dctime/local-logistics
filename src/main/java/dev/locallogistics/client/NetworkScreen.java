@@ -72,9 +72,6 @@ public class NetworkScreen extends Screen {
         }
     }
 
-    /** Drawn by render itself, before everything else; Screen.render would otherwise draw it over the page. */
-    @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {}
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
@@ -266,7 +263,7 @@ public class NetworkScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         if (view.isInside(mouseX, mouseY)) {
             view.scroll(scrollY);
             return true;
@@ -274,9 +271,9 @@ public class NetworkScreen extends Screen {
         int nodeTop = 58 + (height - 16 - 58) / 2 + 4;
         if (mouseX >= sideX()) {
             if (mouseY < nodeTop) {
-                flowScroll = Math.clamp(flowScroll - scrollY * ROW, 0, Math.max(0, handle.flows().size() * ROW - (nodeTop - 74)));
+                flowScroll = dev.locallogistics.J17.clamp(flowScroll - scrollY * ROW, 0, Math.max(0, handle.flows().size() * ROW - (nodeTop - 74)));
             } else {
-                nodeScroll = Math.clamp(nodeScroll - scrollY * 12, 0, Math.max(0, handle.config().nodes().size() * 12 - (height - nodeTop - 24)));
+                nodeScroll = dev.locallogistics.J17.clamp(nodeScroll - scrollY * 12, 0, Math.max(0, handle.config().nodes().size() * 12 - (height - nodeTop - 24)));
             }
             return true;
         }

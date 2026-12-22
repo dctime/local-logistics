@@ -25,9 +25,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.capabilities.BlockCapability;
-import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
-import net.neoforged.neoforge.capabilities.Capabilities;
+import dev.locallogistics.port.BlockCapability;
+import dev.locallogistics.port.BlockCapabilityCache;
+import dev.locallogistics.port.Capabilities;
 
 /**
  * What an icosahedron does on the server: every tick it moves whatever can be moved, as fast as the places allow.
@@ -292,7 +292,7 @@ public final class Network {
             return;
         }
         for (T there : found) {
-            if (there == handler) {
+            if (there == handler || there.equals(handler)) {
                 return;
             }
         }

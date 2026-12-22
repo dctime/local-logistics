@@ -9,16 +9,13 @@ import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.PotionUtils;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.enchantment.Enchantment;
 
 /**
@@ -29,9 +26,9 @@ public class ConditionScreen extends Screen {
     private static final int WIDTH = 316;
     private static final int ROW = 20;
     private static final int HEIGHT = 34 + Condition.MAX * ROW + 28;
-    private static final List<String> COMMON_DATA = List.of("minecraft:custom_name", "minecraft:lore", "minecraft:damage",
-            "minecraft:enchantments", "minecraft:stored_enchantments", "minecraft:potion_contents", "minecraft:dyed_color", "minecraft:trim",
-            "minecraft:custom_model_data", "minecraft:unbreakable", "minecraft:repair_cost", "minecraft:custom_data");
+    /** Keys of an item's tag on 1.20.1 that are worth offering even when the example has none of them. */
+    private static final List<String> COMMON_DATA = List.of("display", "Damage", "Enchantments", "StoredEnchantments", "Potion",
+            "CustomModelData", "Unbreakable", "RepairCost", "Trim");
 
     private final Screen parent;
     private final ItemStack example;
@@ -75,18 +72,20 @@ public class ConditionScreen extends Screen {
     private void options() {
         boolean book = example.is(Items.BOOK) || example.is(Items.ENCHANTED_BOOK);
         if (minecraft.level != null) {
-            for (Holder.Reference<Enchantment> holder : minecraft.level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).holders().toList()) {
-                String id = holder.key().location().toString();
-                if (book || holder.value().isSupportedItem(example) || Condition.level(example, id) > 0) {
+            for (Enchantment enchantment : BuiltInRegistries.ENCHANTMENT) {
+                String id = String.valueOf(BuiltInRegistries.ENCHANTMENT.getKey(enchantment));
+                if (book || enchantment.canEnchant(example) || Condition.level(example, id) > 0) {
                     enchantments.add(id);
                 }
             }
         }
-        if (example.has(DataComponents.POTION_CONTENTS)) {
+        if (example.getItem() instanceof net.minecraft.world.item.PotionItem || example.getItem() instanceof net.minecraft.world.item.TippedArrowItem) {
             BuiltInRegistries.POTION.keySet().stream().map(ResourceLocation::toString).sorted().forEach(potions::add);
         }
         Set<String> found = new LinkedHashSet<>();
-        example.getComponentsPatch().entrySet().forEach(e -> found.add(BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(e.getKey()).toString()));
+        if (example.getTag() != null) {
+            found.addAll(new java.util.TreeSet<>(example.getTag().getAllKeys()));
+        }
         found.addAll(COMMON_DATA);
         data.addAll(found);
         if (example.isDamageableItem()) {
@@ -114,21 +113,21 @@ public class ConditionScreen extends Screen {
 
     /** A new row, filled in from the example, so that it holds for the example to begin with. */
     private Condition fresh() {
-        return start(kinds.getFirst(), !rows.isEmpty() && rows.getLast().or());
+        return start(kinds.get(0), !rows.isEmpty() && dev.locallogistics.J17.last(rows).or());
     }
 
     private Condition start(Condition.Kind kind, boolean or) {
-        Condition condition = new Condition(kind, "", kind.ops.getFirst(), "", or);
+        Condition condition = new Condition(kind, "", kind.ops.get(0), "", or);
         return switch (kind) {
             case DURABILITY -> condition.withValue(String.valueOf(example.getMaxDamage() - example.getDamageValue()));
             case ENCHANTMENT -> {
-                String id = enchantments.stream().filter(e -> Condition.level(example, e) > 0).findFirst().orElse(enchantments.getFirst());
+                String id = enchantments.stream().filter(e -> Condition.level(example, e) > 0).findFirst().orElse(enchantments.get(0));
                 yield condition.withKey(id).withValue(String.valueOf(Math.max(1, Condition.level(example, id))));
             }
             case NAME -> condition.withValue(example.getHoverName().getString());
-            case POTION -> condition.withKey(example.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).potion()
-                    .flatMap(Holder::unwrapKey).map(k -> k.location().toString()).orElse(potions.getFirst()));
-            case DATA -> condition.withKey(data.getFirst());
+            case POTION -> condition.withKey(PotionUtils.getPotion(example) == Potions.EMPTY ? potions.get(0)
+                    : BuiltInRegistries.POTION.getKey(PotionUtils.getPotion(example)).toString());
+            case DATA -> condition.withKey(data.get(0));
             default -> condition;
         };
     }
@@ -211,9 +210,6 @@ public class ConditionScreen extends Screen {
             case POTION, DATA -> Component.empty().append(kind).append(" " + op + " ").append(keyName(condition.kind(), condition.key()));
         };
     }
-
-    @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {}
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {

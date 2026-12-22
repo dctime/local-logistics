@@ -4,8 +4,8 @@ import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import dev.locallogistics.port.ByteBufCodecs;
+import dev.locallogistics.port.StreamCodec;
 import net.minecraft.util.StringRepresentable;
 
 /**

@@ -1,6 +1,6 @@
 plugins {
     id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.151'
 }
 
 version = mod_version
@@ -8,10 +8,10 @@ group = 'dev.locallogistics'
 
 base { archivesName = "${mod_id}-${minecraft_version}" }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
-neoForge {
-    version = neo_version
+legacyForge {
+    version = "${minecraft_version}-${forge_version}"
 
     runs {
         client { client() }
@@ -21,7 +21,7 @@ neoForge {
         }
         gameTestServer {
             type = 'gameTestServer'
-            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+            systemProperty 'forge.enabledGameTestNamespaces', mod_id
         }
     }
 
@@ -43,10 +43,6 @@ repositories {
         content { includeGroup 'mekanism' }
     }
     maven {
-        url = 'https://maven.blamejared.com'
-        content { includeGroup 'com.hollingsworth.nuggets' }
-    }
-    maven {
         url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
         content { includeGroup 'software.bernie.geckolib' }
     }
@@ -59,21 +55,20 @@ repositories {
 
 dependencies {
     // JEI is optional for players; the full mod is only added to the development runs.
-    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
-    runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    modCompileOnly "mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}"
+    modCompileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    modRuntimeOnly "mezz.jei:jei-${minecraft_version}-forge:${jei_version}"
     // Mekanism chemicals and Ars Nouveau source are used when those mods are there; nothing of them is needed otherwise.
-    compileOnly("mekanism:Mekanism:${minecraft_version}-${mekanism_version}:api") { transitive = false }
-    compileOnly("com.hollingsworth.ars_nouveau:ars_nouveau-${minecraft_version}:${ars_version}") { transitive = false }
+    modCompileOnly("mekanism:Mekanism:${minecraft_version}-${mekanism_version}:api") { transitive = false }
+    modCompileOnly("com.hollingsworth.ars_nouveau:ars_nouveau-${minecraft_version}:${ars_version}") { transitive = false }
     // Only for trying the mod together with Mekanism and Ars Nouveau: gradlew runGameTestServer -PwithCompat
     if (project.hasProperty('withCompat')) {
-        runtimeOnly("mekanism:Mekanism:${minecraft_version}-${mekanism_version}") { transitive = false }
-        runtimeOnly("com.hollingsworth.ars_nouveau:ars_nouveau-${minecraft_version}:${ars_version}") { transitive = false }
-        runtimeOnly("software.bernie.geckolib:geckolib-neoforge-1.21.1:4.6.6") { transitive = false }
-        runtimeOnly("top.theillusivec4.curios:curios-neoforge:9.3.1+1.21.1") { transitive = false }
-        runtimeOnly("com.hollingsworth.nuggets:nuggets-neoforge-1.21.1:1.1.0.48") { transitive = false }
-        runtimeOnly("org.apache.lucene:lucene-core:10.1.0")
-        runtimeOnly("org.apache.lucene:lucene-analysis-common:10.1.0")
-        runtimeOnly("org.apache.lucene:lucene-queryparser:10.1.0")
+        modRuntimeOnly("mekanism:Mekanism:${minecraft_version}-${mekanism_version}") { transitive = false }
+        modRuntimeOnly("com.hollingsworth.ars_nouveau:ars_nouveau-${minecraft_version}:${ars_version}") { transitive = false }
+        modRuntimeOnly("software.bernie.geckolib:geckolib-forge-1.20.1:4.4.9") { transitive = false }
+        modRuntimeOnly("top.theillusivec4.curios:curios-forge:5.11.0+1.20.1") { transitive = false }
+        // GeckoLib and Curios use MixinExtras, which Forge 1.20.1 does not bring along.
+        modRuntimeOnly("io.github.llamalad7:mixinextras-forge:0.4.1")
     }
 }
 
@@ -81,15 +76,15 @@ tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
 processResources {
     def props = [mod_id: mod_id, mod_name: mod_name, mod_version: mod_version,
-                 minecraft_version: minecraft_version, neo_version: neo_version]
+                 minecraft_version: minecraft_version, forge_version: forge_version]
     inputs.properties props
-    filesMatching('META-INF/neoforge.mods.toml') { expand props }
+    filesMatching('META-INF/mods.toml') { expand props }
 }
 
-// 遊戲測試只在開發環境使用，不放進發佈的 jar
+// Game tests, smoke runs and the challenge world are for development only.
 jar {
     exclude 'dev/locallogistics/gametest/**'
     exclude 'dev/locallogistics/smoke/**'
     exclude 'dev/locallogistics/challenge/**'
-    exclude 'data/local_logistics/structure/**'
+    exclude 'data/local_logistics/structures/**'
 }

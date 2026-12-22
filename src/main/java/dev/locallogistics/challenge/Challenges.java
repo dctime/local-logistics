@@ -13,13 +13,11 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.Filterable;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
@@ -27,7 +25,6 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
@@ -40,10 +37,10 @@ import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.TickEvent;
 
 /**
  * Development only, never in the jar: a world of puzzles to solve with the mod. Stations stand in a row along x;
@@ -140,7 +137,7 @@ public final class Challenges {
 
     private static ItemStack named(String name) {
         ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
-        sword.set(DataComponents.CUSTOM_NAME, Component.literal(name));
+        sword.setHoverName(Component.literal(name));
         return sword;
     }
 
@@ -187,7 +184,7 @@ public final class Challenges {
                     "用 NBT 模式:把王者之劍拿在手上,右鍵正二十面體開介面,按住 Shift 點「手上物品」。",
                     c -> {
                         ItemStack king = named("王者之劍");
-                        king.enchant(c.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS), 5);
+                        king.enchant(Enchantments.SHARPNESS, 5);
                         ItemStack worn = new ItemStack(Items.DIAMOND_SWORD);
                         worn.setDamageValue(900);
                         c.box(-2, 3, Blocks.CHEST, new ItemStack(Items.DIAMOND_SWORD), worn, named("仿冒品"), king);
@@ -362,14 +359,22 @@ public final class Challenges {
     }
 
     public static ItemStack handbook() {
-        List<Filterable<Component>> pages = new ArrayList<>();
-        pages.add(Filterable.passThrough(Component.literal("維度物流 挑戰關卡\n\n共" + STATIONS.size() + "關,往右排成一排,每14格一關。\n\n走到關卡前,動作列會顯示題目。完成時前面地上的紅色條會變綠。\n\n指令:\n/dlchallenge list\n/dlchallenge tp 編號\n/dlchallenge reset 編號")));
+        List<Component> pages = new ArrayList<>();
+        pages.add((Component.literal("區域物流 挑戰關卡\n\n共" + STATIONS.size() + "關,往右排成一排,每14格一關。\n\n走到關卡前,動作列會顯示題目。完成時前面地上的紅色條會變綠。\n\n指令:\n/dlchallenge list\n/dlchallenge tp 編號\n/dlchallenge reset 編號")));
         for (int i = 0; i < STATIONS.size(); i++) {
             Station s = STATIONS.get(i);
-            pages.add(Filterable.passThrough(Component.literal("第" + (i + 1) + "關 " + s.title() + "\n\n" + s.goal() + "\n\n提示:" + s.hint())));
+            pages.add((Component.literal("第" + (i + 1) + "關 " + s.title() + "\n\n" + s.goal() + "\n\n提示:" + s.hint())));
         }
         ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
-        book.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(Filterable.passThrough("挑戰手冊"), "維度物流", 0, pages, true));
+        net.minecraft.nbt.CompoundTag tag = book.getOrCreateTag();
+        tag.putString("title", "挑戰手冊");
+        tag.putString("author", "區域物流");
+        tag.putBoolean("resolved", true);
+        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        for (Component page : pages) {
+            list.add(net.minecraft.nbt.StringTag.valueOf(Component.Serializer.toJson(page)));
+        }
+        tag.put("pages", list);
         return book;
     }
 
@@ -396,7 +401,10 @@ public final class Challenges {
     }
 
     @SubscribeEvent
-    static void onTick(ServerTickEvent.Post event) {
+    static void onTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         MinecraftServer server = event.getServer();
         if (server.getTickCount() % 20 != 0 || !isChallengeWorld(server)) {
             return;
@@ -435,7 +443,7 @@ public final class Challenges {
                 for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                     player.sendSystemMessage(Component.literal(text));
                     if (done == STATIONS.size()) {
-                        player.sendSystemMessage(Component.literal("§6§l全部完成!你已經精通維度物流了。"));
+                        player.sendSystemMessage(Component.literal("§6§l全部完成!你已經精通區域物流了。"));
                     }
                     level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8f, 1.2f);
                 }

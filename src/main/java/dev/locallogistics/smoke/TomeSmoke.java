@@ -8,10 +8,10 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.event.TickEvent;
 
 /** Development only, never in the jar: with smoke.flag in the game folder, photographs every step of the tome and quits. */
 @EventBusSubscriber(modid = LocalLogistics.MOD_ID, value = Dist.CLIENT)
@@ -25,7 +25,10 @@ public final class TomeSmoke {
     private TomeSmoke() {}
 
     @SubscribeEvent
-    static void onTick(ClientTickEvent.Post event) {
+    static void onTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         Minecraft minecraft = Minecraft.getInstance();
         File flag = new File(minecraft.gameDirectory, "smoke.flag");
         if (!flag.exists() || WorldSmoke.wanted(flag) || InputSmoke.wanted(flag) || dev.locallogistics.challenge.ChallengeSetup.wanted(flag)) {

@@ -3,7 +3,7 @@ package dev.locallogistics.logic;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidStack;
 
 /**
  * What a network moves, without an amount: an item stack of one, a fluid stack of one, a chemical,
@@ -45,10 +45,10 @@ public final class Keys {
     public static String id(Object key) {
         if (key instanceof ItemStack stack) {
             String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-            return stack.getComponentsPatch().isEmpty() ? id : id + "#" + stack.getComponentsPatch().hashCode();
+            return stack.getTag() == null ? id : id + "#" + stack.getTag().hashCode();
         } else if (key instanceof FluidStack fluid) {
             String id = BuiltInRegistries.FLUID.getKey(fluid.getFluid()).toString();
-            return fluid.getComponentsPatch().isEmpty() ? id : id + "#" + fluid.getComponentsPatch().hashCode();
+            return fluid.getTag() == null ? id : id + "#" + fluid.getTag().hashCode();
         } else if (key instanceof Chemical chemical) {
             return chemical.id().toString();
         }

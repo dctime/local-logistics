@@ -4,16 +4,16 @@ import dev.locallogistics.LocalLogistics;
 import dev.locallogistics.transfer.Flow;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.locallogistics.port.ByteBufCodecs;
+import dev.locallogistics.port.StreamCodec;
+import dev.locallogistics.port.CustomPacketPayload;
 
 /** What flowed through a network during the last seconds, for players nearby. */
 public record FlowsPayload(BlockPos hub, List<Flow> flows) implements CustomPacketPayload {
     public static final Type<FlowsPayload> TYPE = new Type<>(LocalLogistics.id("flows"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, FlowsPayload> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, FlowsPayload::hub,
+    public static final StreamCodec<FriendlyByteBuf, FlowsPayload> STREAM_CODEC = StreamCodec.composite(
+            dev.locallogistics.port.Codecs.BLOCK_POS, FlowsPayload::hub,
             Flow.STREAM_CODEC.apply(ByteBufCodecs.list(4096)), FlowsPayload::flows,
             FlowsPayload::new);
 

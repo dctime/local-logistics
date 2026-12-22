@@ -8,10 +8,10 @@ import java.util.Objects;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import dev.locallogistics.port.ByteBufCodecs;
+import dev.locallogistics.port.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.StringRepresentable;
@@ -20,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidStack;
 
 /** What an entry is about: one item, one item with exactly this data, a tag, a fluid, energy and so on. */
 public final class Matcher {
@@ -55,14 +55,14 @@ public final class Matcher {
     public static final Codec<Matcher> CODEC = RecordCodecBuilder.create(i -> i.group(
             Type.CODEC.fieldOf("type").forGetter(Matcher::type),
             Codec.STRING.optionalFieldOf("id", "").forGetter(Matcher::id),
-            ItemStack.OPTIONAL_CODEC.optionalFieldOf("sample", ItemStack.EMPTY).forGetter(Matcher::sample),
+            ItemStack.CODEC.optionalFieldOf("sample", ItemStack.EMPTY).forGetter(Matcher::sample),
             Condition.CODEC.listOf().optionalFieldOf("conditions", List.of()).forGetter(Matcher::conditions)
     ).apply(i, Matcher::new));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, Matcher> STREAM_CODEC = StreamCodec.composite(
+    public static final StreamCodec<FriendlyByteBuf, Matcher> STREAM_CODEC = StreamCodec.composite(
             Type.STREAM_CODEC, Matcher::type,
             ByteBufCodecs.STRING_UTF8, Matcher::id,
-            ItemStack.OPTIONAL_STREAM_CODEC, Matcher::sample,
+            dev.locallogistics.port.Codecs.ITEM_STACK, Matcher::sample,
             Condition.STREAM_CODEC.apply(ByteBufCodecs.list(Condition.MAX)), Matcher::conditions,
             Matcher::new);
 
@@ -154,8 +154,8 @@ public final class Matcher {
             case ITEM_NBT -> key instanceof ItemStack stack && stack.is(item()) && Condition.all(conditions, stack, sample);
             case ITEM_TAG -> key instanceof ItemStack stack && stack.is(itemTag());
             case ANY_FLUID -> key instanceof FluidStack;
-            case FLUID -> key instanceof FluidStack stack && stack.is(fluid());
-            case FLUID_TAG -> key instanceof FluidStack stack && stack.is(fluidTag());
+            case FLUID -> key instanceof FluidStack stack && stack.getFluid() == fluid();
+            case FLUID_TAG -> key instanceof FluidStack stack && stack.getFluid().is(fluidTag());
             case ENERGY -> key == Keys.ENERGY;
             case ANY_CHEMICAL -> key instanceof Keys.Chemical;
             case CHEMICAL -> key instanceof Keys.Chemical chemical && chemical.id().equals(location());
@@ -194,7 +194,7 @@ public final class Matcher {
     public ResourceLocation location() {
         if (location == null) {
             ResourceLocation parsed = ResourceLocation.tryParse(id);
-            location = parsed == null ? ResourceLocation.withDefaultNamespace("air") : parsed;
+            location = parsed == null ? new ResourceLocation("air") : parsed;
         }
         return location;
     }
@@ -209,7 +209,7 @@ public final class Matcher {
             case FLUID -> fluid().getBucket() == Items.AIR ? new ItemStack(Items.BUCKET) : new ItemStack(fluid().getBucket());
             case ENERGY -> new ItemStack(Items.REDSTONE);
             case ANY_CHEMICAL, CHEMICAL -> new ItemStack(Items.GLASS_BOTTLE);
-            case SOURCE -> BuiltInRegistries.ITEM.getOptional(ResourceLocation.fromNamespaceAndPath("ars_nouveau", "source_gem"))
+            case SOURCE -> BuiltInRegistries.ITEM.getOptional(new ResourceLocation("ars_nouveau", "source_gem"))
                     .map(ItemStack::new).orElse(new ItemStack(Items.AMETHYST_SHARD));
         };
     }
@@ -231,7 +231,7 @@ public final class Matcher {
     @Override
     public boolean equals(Object other) {
         return other instanceof Matcher matcher && matcher.type == type && matcher.id.equals(id)
-                && (type != Type.ITEM_NBT || ItemStack.isSameItemSameComponents(matcher.sample, sample) && matcher.conditions.equals(conditions));
+                && (type != Type.ITEM_NBT || ItemStack.isSameItemSameTags(matcher.sample, sample) && matcher.conditions.equals(conditions));
     }
 
     @Override

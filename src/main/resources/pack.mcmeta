@@ -1,0 +1,10 @@
+{
+  "pack": {
+    "description": "Local Logistics resources",
+    "pack_format": 15,
+    "forge": {
+      "resource_pack_format": 15,
+      "data_pack_format": 15
+    }
+  }
+}

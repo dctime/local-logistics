@@ -2,8 +2,8 @@ package dev.locallogistics.logic;
 
 import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import dev.locallogistics.port.ByteBufCodecs;
+import dev.locallogistics.port.StreamCodec;
 import net.minecraft.util.StringRepresentable;
 
 /** Who gets things when several places want them. */

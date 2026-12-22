@@ -1,5 +1,5 @@
 modLoader = "javafml"
-loaderVersion = "[4,)"
+loaderVersion = "[47,)"
 license = "All Rights Reserved"
 
 [[mods]]
@@ -12,29 +12,29 @@ One icosahedron binds the blocks around it, the world itself and the items on th
 '''
 
 [[dependencies.${mod_id}]]
-modId = "neoforge"
-type = "required"
-versionRange = "[21.1.0,)"
+modId = "forge"
+mandatory = true
+versionRange = "[47,)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.${mod_id}]]
 modId = "minecraft"
-type = "required"
+mandatory = true
 versionRange = "[${minecraft_version}]"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.${mod_id}]]
 modId = "mekanism"
-type = "optional"
-versionRange = "[10.7,)"
+mandatory = false
+versionRange = "[10.4,)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.${mod_id}]]
 modId = "ars_nouveau"
-type = "optional"
-versionRange = "[5.0,)"
+mandatory = false
+versionRange = "[4.12,)"
 ordering = "NONE"
 side = "BOTH"

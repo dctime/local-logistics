@@ -59,7 +59,7 @@ final class DropPorts {
         @Override
         public long take(Offer offer, long amount, boolean simulate) {
             ItemEntity item = (ItemEntity) offer.handle();
-            if (!item.isAlive() || !ItemStack.isSameItemSameComponents(item.getItem(), (ItemStack) offer.key())) {
+            if (!item.isAlive() || !ItemStack.isSameItemSameTags(item.getItem(), (ItemStack) offer.key())) {
                 return 0;
             }
             int taken = (int) Math.min(Math.min(amount, budget(offer.entry())), item.getItem().getCount());

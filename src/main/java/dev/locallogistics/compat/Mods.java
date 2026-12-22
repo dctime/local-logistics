@@ -1,6 +1,6 @@
 package dev.locallogistics.compat;
 
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 
 /** Which of the mods we work with are there. */
 public final class Mods {

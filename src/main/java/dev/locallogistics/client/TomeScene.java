@@ -47,7 +47,7 @@ final class TomeScene {
                 }
                 walked -= length;
             }
-            return path.getLast();
+            return dev.locallogistics.J17.last(path);
         }
     }
 
@@ -139,7 +139,7 @@ final class TomeScene {
     }
 
     private static Vec3 follow(List<Key> keys, double time) {
-        Key before = keys.getFirst();
+        Key before = keys.get(0);
         for (Key key : keys) {
             if (key.time() > time) {
                 double t = (time - before.time()) / Math.max(1.0E-6, key.time() - before.time());

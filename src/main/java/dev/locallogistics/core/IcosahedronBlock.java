@@ -1,12 +1,10 @@
 package dev.locallogistics.core;
 
-import com.mojang.serialization.MapCodec;
 import dev.locallogistics.LocalLogistics;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -24,7 +22,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** The icosahedron as it floats in the world: nothing bumps into it, but it can be clicked and broken. */
 public class IcosahedronBlock extends BaseEntityBlock {
-    public static final MapCodec<IcosahedronBlock> CODEC = simpleCodec(IcosahedronBlock::new);
     private static final VoxelShape SHAPE = box(3, 3, 3, 13, 13, 13);
 
     public IcosahedronBlock(Properties properties) {
@@ -32,22 +29,17 @@ public class IcosahedronBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
-
-    @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 
     @Override
-    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return Shapes.empty();
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.INVISIBLE;
     }
 
@@ -64,20 +56,21 @@ public class IcosahedronBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    @SuppressWarnings("deprecation")
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        // Anything in hand still opens the screen, instead of being used on the icosahedron.
         if (level.isClientSide) {
             LocalLogistics.openNetwork.accept(pos);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    /** What the item was bound to comes along into the placed icosahedron. */
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
-                                              InteractionHand hand, BlockHitResult hit) {
-        // Anything in hand still opens the screen, instead of being used on the icosahedron.
-        if (level.isClientSide) {
-            LocalLogistics.openNetwork.accept(pos);
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (level.getBlockEntity(pos) instanceof IcosahedronBlockEntity hub) {
+            hub.setConfig(LocalLogistics.NETWORK.getOrDefault(stack, dev.locallogistics.logic.NetworkConfig.EMPTY));
         }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 }

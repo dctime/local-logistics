@@ -15,7 +15,7 @@
     }
   },
   "result": {
-    "id": "local_logistics:icosahedron",
+    "item": "local_logistics:icosahedron",
     "count": 1
   }
 }

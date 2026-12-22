@@ -9,8 +9,6 @@ import dev.locallogistics.transfer.Network;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.protocol.Packet;
@@ -21,7 +19,6 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Holds the settings of a placed icosahedron and, on the server, the network that does the moving. */
 public class IcosahedronBlockEntity extends BlockEntity {
@@ -70,7 +67,7 @@ public class IcosahedronBlockEntity extends BlockEntity {
 
     public void sendFlows(List<Flow> flows) {
         if (level instanceof ServerLevel server) {
-            PacketDistributor.sendToPlayersTrackingChunk(server, new ChunkPos(worldPosition), new FlowsPayload(worldPosition, flows));
+            dev.locallogistics.network.ModNetwork.sendToTracking(server.getChunkAt(worldPosition), new FlowsPayload(worldPosition, flows));
         }
     }
 
@@ -83,48 +80,35 @@ public class IcosahedronBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        NetworkConfig.CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), config)
-                .ifSuccess(encoded -> tag.put("network", encoded));
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        NetworkConfig.CODEC.encodeStart(NbtOps.INSTANCE, config).result().ifPresent(encoded -> tag.put("network", encoded));
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        super.load(tag);
         config = tag.contains("network")
-                ? NetworkConfig.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.get("network")).result().orElse(NetworkConfig.EMPTY)
+                ? NetworkConfig.CODEC.parse(NbtOps.INSTANCE, tag.get("network")).result().orElse(NetworkConfig.EMPTY)
                 : NetworkConfig.EMPTY;
         if (network != null) {
             network.invalidate();
         }
     }
 
+    /** Its lines reach to everything it is bound to, so it is drawn wherever it is in view or not. */
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return INFINITE_EXTENT_AABB;
+    }
+
+    @Override
+    public CompoundTag getUpdateTag() {
+        return saveWithoutMetadata();
     }
 
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    @Override
-    protected void applyImplicitComponents(DataComponentInput input) {
-        super.applyImplicitComponents(input);
-        config = input.getOrDefault(LocalLogistics.NETWORK.get(), NetworkConfig.EMPTY);
-    }
-
-    @Override
-    protected void collectImplicitComponents(DataComponentMap.Builder components) {
-        super.collectImplicitComponents(components);
-        components.set(LocalLogistics.NETWORK.get(), config);
-    }
-
-    @Override
-    @SuppressWarnings("deprecation")
-    public void removeComponentsFromTag(CompoundTag tag) {
-        tag.remove("network");
     }
 }

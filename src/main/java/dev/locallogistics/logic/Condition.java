@@ -7,18 +7,17 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import dev.locallogistics.port.ByteBufCodecs;
+import dev.locallogistics.port.StreamCodec;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.PotionUtils;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
 /**
  * One test on the data of an item, such as "durability at least 100" or "sharpness at least 3". Conditions are
@@ -33,7 +32,7 @@ public record Condition(Kind kind, String key, Op op, String value, boolean or) 
         ENCHANTED(Op.PRESENCE),
         NAME(List.of(Op.EQ, Op.NE, Op.CONTAINS)),
         POTION(List.of(Op.EQ, Op.NE)),
-        /** Any other piece of data: there or not, or the same as on the example. */
+        /** Any other piece of data, by its key in the item's tag: there or not, or the same as on the example. */
         DATA(List.of(Op.SAME, Op.DIFF, Op.HAS, Op.NOT));
 
         public static final Codec<Kind> CODEC = StringRepresentable.fromEnum(Kind::values);
@@ -91,12 +90,12 @@ public record Condition(Kind kind, String key, Op op, String value, boolean or) 
 
     public Condition {
         if (!kind.ops.contains(op)) {
-            op = kind.ops.getFirst();
+            op = kind.ops.get(0);
         }
     }
 
     public Condition withKind(Kind kind) {
-        return new Condition(kind, "", kind.ops.getFirst(), "", or);
+        return new Condition(kind, "", kind.ops.get(0), "", or);
     }
 
     public Condition withKey(String key) {
@@ -118,7 +117,7 @@ public record Condition(Kind kind, String key, Op op, String value, boolean or) 
     /** Or-ed runs of and-ed conditions; an empty list asks for exactly the example's data. */
     public static boolean all(List<Condition> conditions, ItemStack stack, ItemStack example) {
         if (conditions.isEmpty()) {
-            return ItemStack.isSameItemSameComponents(stack, example);
+            return ItemStack.isSameItemSameTags(stack, example);
         }
         boolean run = true;
         for (int i = 0; i < conditions.size(); i++) {
@@ -140,8 +139,7 @@ public record Condition(Kind kind, String key, Op op, String value, boolean or) 
         return switch (kind) {
             case DURABILITY -> stack.isDamageableItem() && compare(stack.getMaxDamage() - stack.getDamageValue());
             case ENCHANTMENT -> compare(level(stack, key));
-            case ENCHANTED -> (op == Op.HAS) == (!stack.getEnchantments().isEmpty()
-                    || !stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY).isEmpty());
+            case ENCHANTED -> (op == Op.HAS) == !EnchantmentHelper.getEnchantments(stack).isEmpty();
             case NAME -> {
                 String name = stack.getHoverName().getString();
                 yield switch (op) {
@@ -151,20 +149,16 @@ public record Condition(Kind kind, String key, Op op, String value, boolean or) 
                 };
             }
             case POTION -> {
-                String potion = stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).potion()
-                        .flatMap(Holder::unwrapKey).map(k -> k.location().toString()).orElse("");
+                String potion = PotionUtils.getPotion(stack) == Potions.EMPTY ? "" : BuiltInRegistries.POTION.getKey(PotionUtils.getPotion(stack)).toString();
                 yield (op == Op.EQ) == potion.equals(key);
             }
             case DATA -> {
-                DataComponentType<?> type = BuiltInRegistries.DATA_COMPONENT_TYPE.get(ResourceLocation.tryParse(key));
-                if (type == null) {
-                    yield false;
-                }
+                Tag here = data(stack, key);
                 yield switch (op) {
-                    case HAS -> stack.has(type);
-                    case NOT -> !stack.has(type);
-                    case DIFF -> !Objects.equals(stack.get(type), example.get(type));
-                    default -> Objects.equals(stack.get(type), example.get(type));
+                    case HAS -> here != null;
+                    case NOT -> here == null;
+                    case DIFF -> !Objects.equals(here, data(example, key));
+                    default -> Objects.equals(here, data(example, key));
                 };
             }
         };
@@ -190,16 +184,21 @@ public record Condition(Kind kind, String key, Op op, String value, boolean or) 
         };
     }
 
+    /** The level of an enchantment, books' stored ones included. */
     public static int level(ItemStack stack, String id) {
         int level = 0;
-        for (ItemEnchantments enchantments : List.of(stack.getEnchantments(),
-                stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY))) {
-            for (Map.Entry<Holder<Enchantment>, Integer> entry : enchantments.entrySet()) {
-                if (entry.getKey().unwrapKey().map(k -> k.location().toString().equals(id)).orElse(false)) {
-                    level = Math.max(level, entry.getValue());
-                }
+        for (Map.Entry<Enchantment, Integer> entry : EnchantmentHelper.getEnchantments(stack).entrySet()) {
+            if (id.equals(String.valueOf(BuiltInRegistries.ENCHANTMENT.getKey(entry.getKey())))) {
+                level = Math.max(level, entry.getValue());
             }
         }
         return level;
+    }
+
+    /** One key of the item's tag, or null. */
+    @javax.annotation.Nullable
+    public static Tag data(ItemStack stack, String key) {
+        CompoundTag tag = stack.getTag();
+        return tag == null ? null : tag.get(key);
     }
 }

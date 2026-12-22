@@ -124,7 +124,7 @@ final class WorldPorts {
                     continue;
                 }
                 for (ItemStack there : merged) {
-                    if (ItemStack.isSameItemSameComponents(there, drop)) {
+                    if (ItemStack.isSameItemSameTags(there, drop)) {
                         there.grow(drop.getCount());
                         continue outer;
                     }
@@ -186,7 +186,7 @@ final class WorldPorts {
             Block block = ((BlockItem) stack.getItem()).getBlock();
             long placed = 0;
             while (placed < amount && !free.isEmpty()) {
-                BlockPos pos = free.removeFirst();
+                BlockPos pos = free.remove(0);
                 BlockState state = block.getStateForPlacement(new DirectionalPlaceContext(level, pos, Direction.DOWN, stack, Direction.UP));
                 if (state == null || !state.canSurvive(level, pos) || !level.isUnobstructed(state, pos, CollisionContext.empty())) {
                     continue;

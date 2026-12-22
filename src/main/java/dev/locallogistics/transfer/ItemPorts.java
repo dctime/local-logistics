@@ -5,8 +5,8 @@ import dev.locallogistics.logic.Node;
 import java.util.List;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemHandlerHelper;
 
 /** Faces of blocks that hold items. */
 final class ItemPorts {
@@ -72,7 +72,7 @@ final class ItemPorts {
                 return 0;
             }
             ItemStack got = handler.extractItem(offer.slot(), wanted, true);
-            if (got.isEmpty() || !ItemStack.isSameItemSameComponents(got, (ItemStack) offer.key())) {
+            if (got.isEmpty() || !ItemStack.isSameItemSameTags(got, (ItemStack) offer.key())) {
                 return 0;
             }
             if (!simulate) {
@@ -123,7 +123,7 @@ final class ItemPorts {
                             continue;
                         }
                         ItemStack there = handler.getStackInSlot(slot);
-                        if (pass == 0 ? there.isEmpty() || !ItemStack.isSameItemSameComponents(there, rest) : !there.isEmpty()) {
+                        if (pass == 0 ? there.isEmpty() || !ItemStack.isSameItemSameTags(there, rest) : !there.isEmpty()) {
                             continue;
                         }
                         rest = handler.insertItem(slot, rest, simulate);

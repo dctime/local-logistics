@@ -27,7 +27,7 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.minecraftforge.client.model.data.ModelData;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -147,6 +147,7 @@ public class TomeScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
         long now = System.nanoTime();
         double passed = Math.min(0.1, (now - lastFrame) / 1.0E9);
@@ -176,10 +177,6 @@ public class TomeScreen extends Screen {
         }
     }
 
-    @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderTransparentBackground(graphics);
-    }
 
     /** Screens drawn into the page must not leave their tooltips to the tome, which would show them in the wrong place. */
     @Override
@@ -587,12 +584,12 @@ public class TomeScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         if (isInView(mouseX, mouseY)) {
             zoom = Mth.clamp(zoom * (scrollY > 0 ? 1.1F : 1 / 1.1F), 0.6F, 2.5F);
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return super.mouseScrolled(mouseX, mouseY, scrollY);
     }
 
     private boolean isInView(double mouseX, double mouseY) {

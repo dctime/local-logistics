@@ -6,9 +6,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.locallogistics.port.ByteBufCodecs;
+import dev.locallogistics.port.StreamCodec;
 
 /** Everything an icosahedron knows: the places it is bound to and how it shares. Kept on the item while it is carried. */
 public record NetworkConfig(List<Node> nodes, Sharing sharing, int nextId, boolean enabled) {
@@ -22,7 +22,7 @@ public record NetworkConfig(List<Node> nodes, Sharing sharing, int nextId, boole
             Codec.BOOL.optionalFieldOf("enabled", true).forGetter(NetworkConfig::enabled)
     ).apply(i, NetworkConfig::new));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, NetworkConfig> STREAM_CODEC = StreamCodec.composite(
+    public static final StreamCodec<FriendlyByteBuf, NetworkConfig> STREAM_CODEC = StreamCodec.composite(
             Node.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_NODES)), NetworkConfig::nodes,
             Sharing.STREAM_CODEC, NetworkConfig::sharing,
             ByteBufCodecs.VAR_INT, NetworkConfig::nextId,

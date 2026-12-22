@@ -5,9 +5,9 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.locallogistics.port.ByteBufCodecs;
+import dev.locallogistics.port.StreamCodec;
 
 /** One bound place and what each of its faces sends and receives. An empty name means the name of its block. */
 public record Node(int id, Selection selection, String name, Map<Face, FaceRules> faces) {
@@ -20,7 +20,7 @@ public record Node(int id, Selection selection, String name, Map<Face, FaceRules
             Codec.unboundedMap(Face.CODEC, FaceRules.CODEC).optionalFieldOf("faces", Map.of()).forGetter(Node::faces)
     ).apply(i, Node::new));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, Node> STREAM_CODEC = StreamCodec.composite(
+    public static final StreamCodec<FriendlyByteBuf, Node> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, Node::id,
             Selection.STREAM_CODEC, Node::selection,
             ByteBufCodecs.stringUtf8(MAX_NAME * 4), Node::name,

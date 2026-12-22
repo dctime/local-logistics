@@ -4,9 +4,9 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.locallogistics.port.ByteBufCodecs;
+import dev.locallogistics.port.StreamCodec;
 
 /**
  * One line on a list of a face. On a send list the amount is what stays behind; on a receive list it is what the
@@ -22,7 +22,7 @@ public record Entry(Matcher matcher, long amount, List<Integer> slots) {
             Codec.intRange(0, MAX_SLOT).listOf().optionalFieldOf("slots", List.of()).forGetter(Entry::slots)
     ).apply(i, Entry::new));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, Entry> STREAM_CODEC = StreamCodec.composite(
+    public static final StreamCodec<FriendlyByteBuf, Entry> STREAM_CODEC = StreamCodec.composite(
             Matcher.STREAM_CODEC, Entry::matcher,
             ByteBufCodecs.VAR_LONG, Entry::amount,
             ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(256)), Entry::slots,

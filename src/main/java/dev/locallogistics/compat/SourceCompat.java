@@ -1,6 +1,6 @@
 package dev.locallogistics.compat;
 
-import com.hollingsworth.arsnouveau.api.source.ISourceCap;
+import com.hollingsworth.arsnouveau.api.source.ISourceTile;
 import dev.locallogistics.logic.Entry;
 import dev.locallogistics.logic.FaceRules;
 import dev.locallogistics.logic.Keys;
@@ -12,19 +12,19 @@ import dev.locallogistics.transfer.Receiver;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.capabilities.BlockCapability;
+import dev.locallogistics.port.BlockCapability;
 
 /** Source of Ars Nouveau. Only touched when Ars Nouveau is there. */
 public final class SourceCompat {
-    public static final BlockCapability<ISourceCap, Direction> CAP =
-            BlockCapability.createSided(ResourceLocation.fromNamespaceAndPath("ars_nouveau", "source"), ISourceCap.class);
+    /** On 1.20.1 the jars and the like hold source themselves, from every side. */
+    public static final BlockCapability<SourceJar, Direction> CAP =
+            BlockCapability.direct((entity, side) -> entity instanceof ISourceTile tile ? new SourceJar(tile) : null);
 
     private SourceCompat() {}
 
-    private static long count(List<ISourceCap> jars) {
+    private static long count(List<SourceJar> jars) {
         long count = 0;
-        for (ISourceCap jar : jars) {
+        for (SourceJar jar : jars) {
             count += jar.getSource();
         }
         return count;
@@ -32,20 +32,20 @@ public final class SourceCompat {
 
     @Nullable
     public static Provider provider(Network network, Node node, Direction side, List<Entry> entries) {
-        List<ISourceCap> jars = network.handlers(CAP, node, side);
+        List<SourceJar> jars = network.handlers(CAP, node, side);
         return jars.isEmpty() ? null : new Out(node, entries, jars);
     }
 
     @Nullable
     public static Receiver receiver(Network network, Node node, Direction side, List<Entry> entries) {
-        List<ISourceCap> jars = network.handlers(CAP, node, side);
+        List<SourceJar> jars = network.handlers(CAP, node, side);
         return jars.isEmpty() ? null : new In(node, entries, jars);
     }
 
     private static final class Out extends Provider {
-        private final List<ISourceCap> jars;
+        private final List<SourceJar> jars;
 
-        Out(Node node, List<Entry> entries, List<ISourceCap> jars) {
+        Out(Node node, List<Entry> entries, List<SourceJar> jars) {
             super(node, entries);
             this.jars = jars;
         }
@@ -57,7 +57,7 @@ public final class SourceCompat {
                 return;
             }
             for (int i = 0; i < jars.size(); i++) {
-                ISourceCap jar = jars.get(i);
+                SourceJar jar = jars.get(i);
                 if (!jar.canExtract()) {
                     continue;
                 }
@@ -74,7 +74,7 @@ public final class SourceCompat {
             if (wanted <= 0) {
                 return 0;
             }
-            int got = ((ISourceCap) offer.handle()).extractSource(wanted, simulate);
+            int got = ((SourceJar) offer.handle()).extractSource(wanted, simulate);
             if (!simulate) {
                 spend(offer.entry(), got);
             }
@@ -83,7 +83,7 @@ public final class SourceCompat {
 
         @Override
         public void giveBack(Offer offer, long amount) {
-            ((ISourceCap) offer.handle()).receiveSource((int) Math.min(amount, Integer.MAX_VALUE), false);
+            ((SourceJar) offer.handle()).receiveSource((int) Math.min(amount, Integer.MAX_VALUE), false);
         }
 
         @Override
@@ -93,9 +93,9 @@ public final class SourceCompat {
     }
 
     private static final class In extends Receiver {
-        private final List<ISourceCap> jars;
+        private final List<SourceJar> jars;
 
-        In(Node node, List<Entry> entries, List<ISourceCap> jars) {
+        In(Node node, List<Entry> entries, List<SourceJar> jars) {
             super(node, entries);
             this.jars = jars;
         }
@@ -109,7 +109,7 @@ public final class SourceCompat {
         protected long insert(Object key, long amount, Entry entry, boolean simulate) {
             long left = Math.min(amount, Integer.MAX_VALUE);
             long done = 0;
-            for (ISourceCap jar : jars) {
+            for (SourceJar jar : jars) {
                 if (left <= 0) {
                     break;
                 }

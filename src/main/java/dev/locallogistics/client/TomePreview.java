@@ -75,20 +75,18 @@ final class TomePreview {
         }
         shown = gui;
         Minecraft minecraft = Minecraft.getInstance();
-        switch (gui) {
-            case TomeScene.NetworkGui network -> {
+        {
+            if (gui instanceof TomeScene.NetworkGui network) {
                 windowWidth = NETWORK_WIDTH;
                 windowHeight = NETWORK_HEIGHT;
                 focus = new int[]{0, 0, windowWidth, windowHeight};
                 NetworkScreen networkScreen = new NetworkScreen(network.handle());
                 networkScreen.init(minecraft, windowWidth, windowHeight);
                 screen = networkScreen;
-            }
-            case TomeScene.FaceGui face -> {
+            } else if (gui instanceof TomeScene.FaceGui face) {
                 screen = faceScreen(face);
                 focus = face.focus();
-            }
-            case TomeScene.EntryGui entry -> {
+            } else if (gui instanceof TomeScene.EntryGui entry) {
                 FaceScreen parent = faceScreen(entry.face());
                 var node = entry.face().handle().config().node(entry.face().node());
                 var list = node.rules(entry.face().face()).list(entry.send());
@@ -110,7 +108,8 @@ final class TomePreview {
                         graphics.pose().popPose();
                     }
                 };
-                focus = new int[]{(windowWidth - EntryScreen.WIDTH) / 2 - 10, (windowHeight - 170) / 2 - 10, (windowWidth + 236) / 2 + 10, (windowHeight + 170) / 2 + 10};
+                focus = new int[]{(windowWidth - EntryScreen.WIDTH) / 2 - 10, (windowHeight - EntryScreen.HEIGHT) / 2 - 10,
+                        (windowWidth + EntryScreen.WIDTH) / 2 + 10, (windowHeight + EntryScreen.HEIGHT) / 2 + 10};
             }
         }
         return screen;

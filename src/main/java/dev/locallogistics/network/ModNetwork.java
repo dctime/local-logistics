@@ -8,16 +8,18 @@ import dev.locallogistics.logic.SelectMode;
 import dev.locallogistics.logic.Sharing;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.locallogistics.port.ByteBufCodecs;
+import dev.locallogistics.port.StreamCodec;
+import dev.locallogistics.port.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import java.util.function.BiConsumer;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkEvent;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.simple.SimpleChannel;
 
 /** Messages between the client and the server. */
 public final class ModNetwork {
@@ -28,7 +30,7 @@ public final class ModNetwork {
 
     public record SelectModePayload(SelectMode mode, int distance) implements CustomPacketPayload {
         public static final Type<SelectModePayload> TYPE = new Type<>(LocalLogistics.id("select_mode"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, SelectModePayload> STREAM_CODEC = StreamCodec.composite(
+        public static final StreamCodec<FriendlyByteBuf, SelectModePayload> STREAM_CODEC = StreamCodec.composite(
                 SelectMode.STREAM_CODEC, SelectModePayload::mode,
                 ByteBufCodecs.VAR_INT, SelectModePayload::distance,
                 SelectModePayload::new);
@@ -42,7 +44,7 @@ public final class ModNetwork {
     /** Lets go of a bound place on the held icosahedron; -1 drops the first corner of an area. */
     public record UnbindPayload(int id) implements CustomPacketPayload {
         public static final Type<UnbindPayload> TYPE = new Type<>(LocalLogistics.id("unbind"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, UnbindPayload> STREAM_CODEC = StreamCodec.composite(
+        public static final StreamCodec<FriendlyByteBuf, UnbindPayload> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, UnbindPayload::id, UnbindPayload::new);
 
         @Override
@@ -54,7 +56,7 @@ public final class ModNetwork {
     /** Names a bound place on the held icosahedron. */
     public record RenamePayload(int id, String name) implements CustomPacketPayload {
         public static final Type<RenamePayload> TYPE = new Type<>(LocalLogistics.id("rename"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, RenamePayload> STREAM_CODEC = StreamCodec.composite(
+        public static final StreamCodec<FriendlyByteBuf, RenamePayload> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, RenamePayload::id, ByteBufCodecs.stringUtf8(Node.MAX_NAME * 4), RenamePayload::name, RenamePayload::new);
 
         @Override
@@ -65,8 +67,8 @@ public final class ModNetwork {
 
     public record EditNodePayload(BlockPos hub, Node node) implements CustomPacketPayload {
         public static final Type<EditNodePayload> TYPE = new Type<>(LocalLogistics.id("edit_node"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, EditNodePayload> STREAM_CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, EditNodePayload::hub,
+        public static final StreamCodec<FriendlyByteBuf, EditNodePayload> STREAM_CODEC = StreamCodec.composite(
+                dev.locallogistics.port.Codecs.BLOCK_POS, EditNodePayload::hub,
                 Node.STREAM_CODEC, EditNodePayload::node,
                 EditNodePayload::new);
 
@@ -78,8 +80,8 @@ public final class ModNetwork {
 
     public record RemoveNodePayload(BlockPos hub, int id) implements CustomPacketPayload {
         public static final Type<RemoveNodePayload> TYPE = new Type<>(LocalLogistics.id("remove_node"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, RemoveNodePayload> STREAM_CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, RemoveNodePayload::hub,
+        public static final StreamCodec<FriendlyByteBuf, RemoveNodePayload> STREAM_CODEC = StreamCodec.composite(
+                dev.locallogistics.port.Codecs.BLOCK_POS, RemoveNodePayload::hub,
                 ByteBufCodecs.VAR_INT, RemoveNodePayload::id,
                 RemoveNodePayload::new);
 
@@ -91,9 +93,9 @@ public final class ModNetwork {
 
     public record EnabledPayload(BlockPos hub, boolean enabled) implements CustomPacketPayload {
         public static final Type<EnabledPayload> TYPE = new Type<>(LocalLogistics.id("enabled"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, EnabledPayload> STREAM_CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, EnabledPayload::hub,
-                net.minecraft.network.codec.ByteBufCodecs.BOOL, EnabledPayload::enabled,
+        public static final StreamCodec<FriendlyByteBuf, EnabledPayload> STREAM_CODEC = StreamCodec.composite(
+                dev.locallogistics.port.Codecs.BLOCK_POS, EnabledPayload::hub,
+                dev.locallogistics.port.ByteBufCodecs.BOOL, EnabledPayload::enabled,
                 EnabledPayload::new);
 
         @Override
@@ -104,8 +106,8 @@ public final class ModNetwork {
 
     public record SharingPayload(BlockPos hub, Sharing sharing) implements CustomPacketPayload {
         public static final Type<SharingPayload> TYPE = new Type<>(LocalLogistics.id("sharing"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, SharingPayload> STREAM_CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, SharingPayload::hub,
+        public static final StreamCodec<FriendlyByteBuf, SharingPayload> STREAM_CODEC = StreamCodec.composite(
+                dev.locallogistics.port.Codecs.BLOCK_POS, SharingPayload::hub,
                 Sharing.STREAM_CODEC, SharingPayload::sharing,
                 SharingPayload::new);
 
@@ -115,40 +117,59 @@ public final class ModNetwork {
         }
     }
 
-    public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("2");
-        registrar.playToServer(SelectModePayload.TYPE, SelectModePayload.STREAM_CODEC, (payload, context) ->
-                context.enqueueWork(() -> Selector.setMode((ServerPlayer) context.player(), payload.mode(), payload.distance())));
-        registrar.playToServer(UnbindPayload.TYPE, UnbindPayload.STREAM_CODEC, (payload, context) ->
-                context.enqueueWork(() -> Selector.remove((ServerPlayer) context.player(), payload.id())));
-        registrar.playToServer(RenamePayload.TYPE, RenamePayload.STREAM_CODEC, (payload, context) ->
-                context.enqueueWork(() -> Selector.rename((ServerPlayer) context.player(), payload.id(), payload.name())));
-        registrar.playToServer(EditNodePayload.TYPE, EditNodePayload.STREAM_CODEC, (payload, context) ->
-                withHub(context, payload.hub(), hub -> hub.editNode(payload.node())));
-        registrar.playToServer(RemoveNodePayload.TYPE, RemoveNodePayload.STREAM_CODEC, (payload, context) ->
-                withHub(context, payload.hub(), hub -> hub.setConfig(hub.config().remove(payload.id()))));
-        registrar.playToServer(EnabledPayload.TYPE, EnabledPayload.STREAM_CODEC, (payload, context) ->
-                withHub(context, payload.hub(), hub -> hub.setConfig(hub.config().withEnabled(payload.enabled()))));
-        registrar.playToServer(SharingPayload.TYPE, SharingPayload.STREAM_CODEC, (payload, context) ->
-                withHub(context, payload.hub(), hub -> hub.setConfig(hub.config().withSharing(payload.sharing()))));
-        registrar.playToClient(FlowsPayload.TYPE, FlowsPayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> {
-            if (context.player().level().getBlockEntity(payload.hub()) instanceof IcosahedronBlockEntity hub) {
-                hub.setClientFlows(payload.flows());
-            }
-        }));
+    private static final String VERSION = "2";
+    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(LocalLogistics.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
+    private static int index;
+
+    private static <T extends CustomPacketPayload> void message(Class<T> type, StreamCodec<FriendlyByteBuf, T> codec, NetworkDirection direction,
+                                                             BiConsumer<T, NetworkEvent.Context> handler) {
+        CHANNEL.messageBuilder(type, index++, direction)
+                .encoder((payload, buf) -> codec.encode(buf, payload))
+                .decoder(codec::decode)
+                .consumerMainThread((payload, context) -> {
+                    handler.accept(payload, context.get());
+                    context.get().setPacketHandled(true);
+                })
+                .add();
     }
 
-    private static void withHub(IPayloadContext context, BlockPos pos, Consumer<IcosahedronBlockEntity> action) {
-        context.enqueueWork(() -> {
-            ServerPlayer player = (ServerPlayer) context.player();
-            if (player.level().isLoaded(pos) && player.position().distanceToSqr(Vec3.atCenterOf(pos)) < REACH * REACH
-                    && player.level().getBlockEntity(pos) instanceof IcosahedronBlockEntity hub) {
-                action.accept(hub);
+    public static void register() {
+        message(SelectModePayload.class, SelectModePayload.STREAM_CODEC, NetworkDirection.PLAY_TO_SERVER, (payload, context) ->
+                Selector.setMode(context.getSender(), payload.mode(), payload.distance()));
+        message(UnbindPayload.class, UnbindPayload.STREAM_CODEC, NetworkDirection.PLAY_TO_SERVER, (payload, context) ->
+                Selector.remove(context.getSender(), payload.id()));
+        message(RenamePayload.class, RenamePayload.STREAM_CODEC, NetworkDirection.PLAY_TO_SERVER, (payload, context) ->
+                Selector.rename(context.getSender(), payload.id(), payload.name()));
+        message(EditNodePayload.class, EditNodePayload.STREAM_CODEC, NetworkDirection.PLAY_TO_SERVER, (payload, context) ->
+                withHub(context, payload.hub(), hub -> hub.editNode(payload.node())));
+        message(RemoveNodePayload.class, RemoveNodePayload.STREAM_CODEC, NetworkDirection.PLAY_TO_SERVER, (payload, context) ->
+                withHub(context, payload.hub(), hub -> hub.setConfig(hub.config().remove(payload.id()))));
+        message(EnabledPayload.class, EnabledPayload.STREAM_CODEC, NetworkDirection.PLAY_TO_SERVER, (payload, context) ->
+                withHub(context, payload.hub(), hub -> hub.setConfig(hub.config().withEnabled(payload.enabled()))));
+        message(SharingPayload.class, SharingPayload.STREAM_CODEC, NetworkDirection.PLAY_TO_SERVER, (payload, context) ->
+                withHub(context, payload.hub(), hub -> hub.setConfig(hub.config().withSharing(payload.sharing()))));
+        message(FlowsPayload.class, FlowsPayload.STREAM_CODEC, NetworkDirection.PLAY_TO_CLIENT, (payload, context) -> {
+            // Only ever handled on the client; the level is looked up there.
+            net.minecraft.world.level.Level level = ClientAccess.level();
+            if (level != null && level.getBlockEntity(payload.hub()) instanceof IcosahedronBlockEntity hub) {
+                hub.setClientFlows(payload.flows());
             }
         });
     }
 
+    private static void withHub(NetworkEvent.Context context, BlockPos pos, Consumer<IcosahedronBlockEntity> action) {
+        ServerPlayer player = context.getSender();
+        if (player != null && player.level().isLoaded(pos) && player.position().distanceToSqr(Vec3.atCenterOf(pos)) < REACH * REACH
+                && player.level().getBlockEntity(pos) instanceof IcosahedronBlockEntity hub) {
+            action.accept(hub);
+        }
+    }
+
     public static void send(CustomPacketPayload payload) {
-        PacketDistributor.sendToServer(payload);
+        CHANNEL.sendToServer(payload);
+    }
+
+    public static void sendToTracking(net.minecraft.world.level.chunk.LevelChunk chunk, CustomPacketPayload payload) {
+        CHANNEL.send(PacketDistributor.TRACKING_CHUNK.with(() -> chunk), payload);
     }
 }

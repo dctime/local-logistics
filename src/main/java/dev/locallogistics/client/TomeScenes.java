@@ -138,7 +138,7 @@ final class TomeScenes {
 
         int bind(Selection selection, String name) {
             config = config.add(selection);
-            Node node = config.nodes().getLast();
+            Node node = dev.locallogistics.J17.last(config.nodes());
             config = config.edit(node.withName(name.isEmpty() ? "" : Component.translatable("tome.local_logistics.name." + name).getString()));
             return node.id();
         }
@@ -425,12 +425,12 @@ final class TomeScenes {
         ItemStack cobble = stack(Items.COBBLESTONE);
         ItemStack dirt = stack(Items.DIRT);
         Net net = new Net(hub, blocks);
-        int nStones = net.bind(Selection.area(stones.getFirst(), stones.getLast()), "quarry");
+        int nStones = net.bind(Selection.area(stones.get(0), dev.locallogistics.J17.last(stones)), "quarry");
         net.rules(nStones, Face.WORLD, List.of(send(any())), List.of());
         scene.does(state -> {
             state.hub = hub;
             state.main = ItemStack.EMPTY;
-            state.bound.put("q", new TomeScene.Bound(box(stones.getFirst(), stones.getLast()), AREA));
+            state.bound.put("q", new TomeScene.Bound(box(stones.get(0), dev.locallogistics.J17.last(stones)), AREA));
             state.beams.put("q", new TomeScene.Beam(center(hub), center(stones.get(1)), 0, 0, ITEM));
             state.beams.put("c", idle(hub, chest));
             state.names.put(chest, name("chest"));
@@ -453,7 +453,7 @@ final class TomeScenes {
             state.beams.put("c", idle(hub, chest));
         });
         scene.caption("place").does(state -> {
-            state.bound.put("p", new TomeScene.Bound(box(places.getFirst(), places.getLast()), REMOTE));
+            state.bound.put("p", new TomeScene.Bound(box(places.get(0), dev.locallogistics.J17.last(places)), REMOTE));
             state.beams.put("p", new TomeScene.Beam(center(hub), center(places.get(1)), 0, 0, ITEM));
             state.beams.put("d", idle(hub, dirtChest));
             state.labels.put(dirtChest, new TomeScene.Label(dirt, 3));
