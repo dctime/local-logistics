@@ -110,7 +110,8 @@ final class TomePreview {
                         graphics.pose().popPose();
                     }
                 };
-                focus = new int[]{(windowWidth - EntryScreen.WIDTH) / 2 - 10, (windowHeight - 170) / 2 - 10, (windowWidth + 236) / 2 + 10, (windowHeight + 170) / 2 + 10};
+                focus = new int[]{(windowWidth - EntryScreen.WIDTH) / 2 - 10, (windowHeight - EntryScreen.HEIGHT) / 2 - 10,
+                        (windowWidth + EntryScreen.WIDTH) / 2 + 10, (windowHeight + EntryScreen.HEIGHT) / 2 + 10};
             }
         }
         return screen;

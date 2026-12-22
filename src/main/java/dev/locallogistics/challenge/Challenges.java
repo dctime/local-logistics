@@ -363,13 +363,13 @@ public final class Challenges {
 
     public static ItemStack handbook() {
         List<Filterable<Component>> pages = new ArrayList<>();
-        pages.add(Filterable.passThrough(Component.literal("維度物流 挑戰關卡\n\n共" + STATIONS.size() + "關,往右排成一排,每14格一關。\n\n走到關卡前,動作列會顯示題目。完成時前面地上的紅色條會變綠。\n\n指令:\n/dlchallenge list\n/dlchallenge tp 編號\n/dlchallenge reset 編號")));
+        pages.add(Filterable.passThrough(Component.literal("區域物流 挑戰關卡\n\n共" + STATIONS.size() + "關,往右排成一排,每14格一關。\n\n走到關卡前,動作列會顯示題目。完成時前面地上的紅色條會變綠。\n\n指令:\n/dlchallenge list\n/dlchallenge tp 編號\n/dlchallenge reset 編號")));
         for (int i = 0; i < STATIONS.size(); i++) {
             Station s = STATIONS.get(i);
             pages.add(Filterable.passThrough(Component.literal("第" + (i + 1) + "關 " + s.title() + "\n\n" + s.goal() + "\n\n提示:" + s.hint())));
         }
         ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
-        book.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(Filterable.passThrough("挑戰手冊"), "維度物流", 0, pages, true));
+        book.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(Filterable.passThrough("挑戰手冊"), "區域物流", 0, pages, true));
         return book;
     }
 
@@ -435,7 +435,7 @@ public final class Challenges {
                 for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                     player.sendSystemMessage(Component.literal(text));
                     if (done == STATIONS.size()) {
-                        player.sendSystemMessage(Component.literal("§6§l全部完成!你已經精通維度物流了。"));
+                        player.sendSystemMessage(Component.literal("§6§l全部完成!你已經精通區域物流了。"));
                     }
                     level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8f, 1.2f);
                 }
